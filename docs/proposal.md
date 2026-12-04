@@ -35,6 +35,36 @@ editor, assign audio to lessons, build the dictionary or AI tutor, recruit paid
 speakers, or offer a multi-organization service. A future lesson integration
 chooses appropriate recordings separately from their approval and publication.
 
+### Languages
+
+The app's interface is available in English and Burmese, and the content is
+bilingual by design (targets carry spoken language and written forms, §3).
+
+* **Interface.** Every user-facing string is a message key with an English and a
+  Burmese version: buttons, instructions, errors, microphone-permission steps,
+  the unsupported-browser page, notifications, the report form and the
+  agreement. No text is hard-coded in a screen. A locale registry makes adding a
+  language a data change.
+* **Choosing a language.** The volunteer picks English or Burmese on first use
+  and can change it at any time from the header. The choice is remembered on the
+  device and, once signed in, with the account. Switching language keeps the
+  current page, recording and form text. Show a language control on the sign-in
+  and unsupported-browser pages too, since a volunteer meets those first.
+* **Burmese text.** Unicode only (Myanmar block), never Zawgyi. Native readers
+  review Burmese strings before any volunteer uses them; unreviewed strings stay
+  out of the build. The strings a stuck volunteer needs first have priority:
+  microphone permission, the unsupported-browser page, sign-in and the report
+  form. Check that Burmese renders correctly (bundled font, line breaking,
+  layout at 375 px width) on the supported browsers.
+* **Email.** Invitations and sign-in links are sent in the language the admin
+  chooses for the invitee, defaulting to Burmese and English together.
+* **Content languages.** Spoken Burmese, spoken Pāḷi (in Myanmar and Latin
+  script) and English target text are all supported; the interface language
+  does not decide which targets a volunteer sees.
+* **Stored and public data.** Notification and comment text is stored as written
+  and not translated. Public catalog metadata stays language-tagged; the catalog
+  does not translate.
+
 ## 2. Roles and account access
 
 * **Contributor** can claim or receive requests, record their own voice in the
@@ -391,6 +421,8 @@ changes. No secrets or personal records belong in the public repository.
   share-alike source licence is shown beside them.
 * Report retention, who may read reports, and the volunteer-facing wording of the
   report form in English and Burmese.
+* Which Burmese interface strings must be reviewed before the pilot, who
+  reviews them, and the Burmese font and rendering checks.
 * Audio processing presets, loudness targets, supported formats, limits and
   curator acceptance checks, especially for very short sounds.
 * Source license verification and exact attribution display for each import.
