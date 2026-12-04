@@ -1,0 +1,5 @@
+{
+  // Wide tables are easier to read on one line; prose keeps the 80-column rule.
+  "config": { "MD013": { "tables": false } },
+  "ignores": ["**/node_modules/**"]
+}

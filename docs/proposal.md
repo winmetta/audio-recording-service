@@ -352,9 +352,11 @@ changes. No secrets or personal records belong in the public repository.
 2. **Authentication evaluation:** locally test pinned Better Auth and BjornTech
    adapter with synthetic accounts, DynamoDB Local and email capture. Check
    invitation enforcement, Google/email linking, one-time magic-link races,
-   session expiry, disabling and immediate role changes. Verify real AWS behavior
-   separately in an isolated test environment after cloud-write approval. Do not
-   use real accounts until security and operational review passes.
+   session expiry, disabling and immediate role changes. A first local spike is
+   in `spikes/auth-eval` (results and open findings in its README). Verify real
+   AWS behavior separately in an isolated test environment after cloud-write
+   approval. Do not use real accounts until security and operational review
+   passes.
 3. **Private recording workflow:** implement targets, requests, assignment and
    claiming, browser recording, curator self-voice upload, private storage,
    agreement records and histories. Test Chrome and other Chromium browsers on
