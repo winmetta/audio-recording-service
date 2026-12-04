@@ -1,0 +1,40 @@
+name: CI
+
+# The job is called "checks" because the branch ruleset requires a status check
+# with that name. There is no code yet: it lints the Markdown and scans the whole
+# git history for secrets.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # gitleaks scans the history.
+          fetch-depth: 0
+      # Tool versions checked on 2026-12-04 (mise latest <tool>). To update, look
+      # up each version, change it here and let the checks run on the PR.
+      - name: Install the check tools
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          mise_toml: |
+            [tools]
+            gitleaks = "8.30.1"
+            "npm:markdownlint-cli2" = "0.24.2"
+      - name: Lint the Markdown
+        run: markdownlint-cli2 "**/*.md"
+      - name: Scan the git history for secrets
+        run: gitleaks git --redact --no-banner
