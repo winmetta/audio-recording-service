@@ -6,8 +6,9 @@ can later play the published audio.
 
 **Status: proposal stage.** There is no application, no deployed service and no
 cloud resource yet. Read the plan in [docs/proposal.md](docs/proposal.md). The
-only code is a local authentication spike in
-[spikes/auth-eval](spikes/auth-eval/README.md).
+code so far is a local authentication spike in
+[spikes/auth-eval](spikes/auth-eval/README.md) and the browser recorder core in
+[apps/web](apps/web/README.md).
 
 This repository is public. Never commit secrets, volunteer data, recordings or
 real personal information; use synthetic data for tests and fixtures.

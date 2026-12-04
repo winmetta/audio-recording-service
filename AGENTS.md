@@ -9,9 +9,9 @@ wins.
 The proposed Win Metta audio recording service: invited volunteers record spoken
 Burmese and Pāḷi in a Chromium-browser web app, curators review the audio, and
 published recordings go into a shared catalog. The plan is
-[docs/proposal.md](docs/proposal.md), and it is the source of truth. The only
-code so far is the local authentication spike in `spikes/auth-eval`
-(synthetic data, DynamoDB Local, no cloud).
+[docs/proposal.md](docs/proposal.md), and it is the source of truth. The code so
+far is the local authentication spike in `spikes/auth-eval` and the browser
+recorder core in `apps/web` (synthetic data, no cloud, no server).
 
 ## Rules
 

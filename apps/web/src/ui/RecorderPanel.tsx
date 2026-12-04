@@ -1,0 +1,141 @@
+import { t, type MessageKey } from "../i18n/messages";
+import type { RecorderError } from "../recorder/recorder";
+import { useRecorder } from "../recorder/use-recorder";
+
+function errorMessage(error: RecorderError): MessageKey {
+  if (error === "unsupported") return "error.other";
+  return `error.${error}` as MessageKey;
+}
+
+interface Props {
+  /** The text the contributor is asked to say. */
+  target: string;
+  onReport: (errorCode?: string) => void;
+}
+
+export function RecorderPanel({ target, onReport }: Props) {
+  const { state, recorder } = useRecorder();
+  const busy = state.status === "requesting";
+  const recording = state.status === "recording";
+  const attrs =
+    state.status === "recorded"
+      ? {
+          "data-mime": state.mimeType,
+          "data-duration-ms": Math.round(state.durationMs),
+        }
+      : {};
+
+  return (
+    <section
+      className="space-y-5"
+      data-testid="recorder"
+      data-state={state.status}
+      {...attrs}
+    >
+      <div className="rounded-lg bg-sky p-6">
+        <p className="text-sm text-muted">{t("recorder.target")}</p>
+        <p lang="pi" className="mt-1 text-3xl font-semibold">
+          {target}
+        </p>
+      </div>
+
+      {state.status === "error" && (
+        <p role="alert" className="rounded bg-sand p-3">
+          {t(errorMessage(state.error))}{" "}
+          <button
+            type="button"
+            className="text-action"
+            onClick={() => onReport(state.error)}
+          >
+            {t("report.open")}
+          </button>
+        </p>
+      )}
+      {busy && <p role="status">{t("recorder.requesting")}</p>}
+      {recording && <p role="status">{t("recorder.recording")}</p>}
+      {(state.status === "ready" ||
+        state.status === "recording" ||
+        state.status === "recorded") &&
+        state.processingStillOn.length > 0 && (
+          <p className="rounded bg-sand p-3 text-sm">
+            {t("recorder.processingWarning")}
+          </p>
+        )}
+
+      <div className="flex flex-wrap items-center gap-3">
+        {state.status === "idle" && (
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => void recorder.open()}
+          >
+            {t("recorder.allowMic")}
+          </button>
+        )}
+        {state.status === "error" && state.error === "too-short" && (
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => {
+              recorder.retake();
+              recorder.start();
+            }}
+          >
+            {t("recorder.record")}
+          </button>
+        )}
+        {state.status === "error" && state.error !== "too-short" && (
+          <button
+            type="button"
+            className="btn"
+            onClick={() => void recorder.open()}
+          >
+            {t("recorder.allowMic")}
+          </button>
+        )}
+        {state.status === "ready" && (
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => recorder.start()}
+          >
+            {t("recorder.record")}
+          </button>
+        )}
+        {recording && (
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => recorder.stop()}
+          >
+            {t("recorder.stop")}
+          </button>
+        )}
+        {state.status === "recorded" && (
+          <>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => recorder.retake()}
+            >
+              {t("recorder.retake")}
+            </button>
+            <button type="button" className="btn btn-primary" disabled>
+              {t("recorder.submit")}
+            </button>
+          </>
+        )}
+      </div>
+
+      {state.status === "recorded" && (
+        <div className="space-y-2">
+          <p>{t("recorder.recorded")}</p>
+          <audio controls src={state.url} className="w-full" />
+          <p className="text-sm text-muted">
+            {t("recorder.submitUnavailable")}
+          </p>
+        </div>
+      )}
+    </section>
+  );
+}

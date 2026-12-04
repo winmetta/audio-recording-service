@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+/* Win Metta brand colours (winmetta-platform design guide). */
+@theme {
+  --color-ink: #121210;
+  --color-paper: #ffffff;
+  --color-sand: #ede7df;
+  --color-sky: #d9e8f1;
+  --color-sky-strong: #bdd2dc;
+  --color-muted: #55575a;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: system-ui, sans-serif;
+}
+
+.btn {
+  @apply rounded-full border border-ink px-5 py-2 text-base font-semibold;
+}
+.btn-primary {
+  @apply bg-ink text-paper;
+}
+.btn:disabled {
+  @apply cursor-not-allowed opacity-50;
+}
+.text-action {
+  @apply font-semibold text-ink hover:underline;
+}
