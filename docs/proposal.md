@@ -362,7 +362,8 @@ changes. No secrets or personal records belong in the public repository.
    agreement records and histories. Test Chrome and other Chromium browsers on
    computers and Android, the unsupported-browser page, the microphone
    permission flow, slow connections and failed uploads that ask the contributor
-   to record again.
+   to record again. The browser recorder core
+   is built in `apps/web`; requests, upload, storage and agreements are not.
 4. **Processing and decisions:** add normalization candidates, failed-take
    handling, the report form, curator feedback, one-approval publication with the
    self-approval setting, and quality unpublication. Test candidate switching,

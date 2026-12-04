@@ -1,0 +1,115 @@
+import { useState, type FormEvent } from "react";
+import { t } from "../i18n/messages";
+import {
+  buildReport,
+  type ReportKind,
+  type ReportSink,
+} from "../report/report";
+
+interface Props {
+  sink: ReportSink;
+  appVersion: string;
+  /** Pre-fills the cause when the dialog is opened from an error. */
+  errorCode?: string;
+  requestId?: string;
+  onClose: () => void;
+}
+
+export function ReportDialog({
+  sink,
+  appVersion,
+  errorCode,
+  requestId,
+  onClose,
+}: Props) {
+  const [kind, setKind] = useState<ReportKind>(
+    errorCode ? "problem" : "suggestion",
+  );
+  const [message, setMessage] = useState("");
+  const [status, setStatus] = useState<
+    "editing" | "sending" | "sent" | "failed"
+  >("editing");
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setStatus("sending");
+    try {
+      await sink.send(
+        buildReport(
+          { kind, message, errorCode, requestId },
+          { appVersion, userAgent: navigator.userAgent },
+        ),
+      );
+      setStatus("sent");
+    } catch {
+      // No automatic retry: the contributor can press Send again.
+      setStatus("failed");
+    }
+  }
+
+  return (
+    <dialog
+      open
+      aria-labelledby="report-title"
+      className="m-auto w-full max-w-md rounded-lg border p-6"
+    >
+      <form onSubmit={submit} className="space-y-4">
+        <h2 id="report-title" className="text-xl font-bold">
+          {t("report.title")}
+        </h2>
+        {status === "sent" ? (
+          <>
+            <p role="status">{t("report.thanks")}</p>
+            <button type="button" className="btn" onClick={onClose}>
+              OK
+            </button>
+          </>
+        ) : (
+          <>
+            <fieldset className="space-x-4">
+              <legend className="mb-1 font-semibold">{t("report.kind")}</legend>
+              {(["problem", "suggestion"] as const).map((value) => (
+                <label key={value} className="inline-flex items-center gap-2">
+                  <input
+                    type="radio"
+                    name="kind"
+                    checked={kind === value}
+                    onChange={() => setKind(value)}
+                  />
+                  {t(
+                    value === "problem"
+                      ? "report.kind.problem"
+                      : "report.kind.suggestion",
+                  )}
+                </label>
+              ))}
+            </fieldset>
+            <label className="block">
+              <span className="font-semibold">{t("report.message")}</span>
+              <textarea
+                className="mt-1 w-full rounded border p-2"
+                rows={4}
+                maxLength={2000}
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+              />
+            </label>
+            {status === "failed" && <p role="alert">{t("report.failed")}</p>}
+            <div className="flex gap-3">
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={status === "sending" || message.trim() === ""}
+              >
+                {t("report.send")}
+              </button>
+              <button type="button" className="btn" onClick={onClose}>
+                {t("report.cancel")}
+              </button>
+            </div>
+          </>
+        )}
+      </form>
+    </dialog>
+  );
+}
