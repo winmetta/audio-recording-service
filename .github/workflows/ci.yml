@@ -1,8 +1,8 @@
 name: CI
 
 # The job is called "checks" because the branch ruleset requires a status check
-# with that name. There is no code yet: it lints the Markdown and scans the whole
-# git history for secrets.
+# with that name. It lints the Markdown, type-checks and tests the auth spike
+# against DynamoDB Local, and scans the whole git history for secrets.
 on:
   pull_request:
     types: [opened, synchronize, reopened, edited]
@@ -33,8 +33,28 @@ jobs:
           mise_toml: |
             [tools]
             gitleaks = "8.30.1"
+            node = "26"
             "npm:markdownlint-cli2" = "0.24.2"
       - name: Lint the Markdown
         run: markdownlint-cli2 "**/*.md"
+      - name: Install the auth spike's dependencies
+        working-directory: spikes/auth-eval
+        run: npm ci
+      - name: Type-check the auth spike
+        working-directory: spikes/auth-eval
+        run: npm run typecheck
+      - name: Start DynamoDB Local
+        working-directory: spikes/auth-eval
+        run: |
+          npm run db:start
+          for _ in $(seq 1 30); do
+            curl -s -o /dev/null http://127.0.0.1:8000 && exit 0
+            sleep 1
+          done
+          echo "DynamoDB Local did not start" >&2
+          exit 1
+      - name: Test the auth spike
+        working-directory: spikes/auth-eval
+        run: npm test
       - name: Scan the git history for secrets
         run: gitleaks git --redact --no-banner

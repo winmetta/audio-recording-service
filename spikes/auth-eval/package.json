@@ -1,0 +1,23 @@
+{
+  "name": "auth-eval",
+  "private": true,
+  "type": "module",
+  "description": "Local spike: Better Auth + DynamoDB adapter against DynamoDB Local (proposal stage 2). Synthetic accounts only.",
+  "scripts": {
+    "db:start": "docker run -d --rm --name ars-dynamodb-local -p 127.0.0.1:8000:8000 amazon/dynamodb-local:3.3.2 -jar DynamoDBLocal.jar -inMemory",
+    "db:stop": "docker stop ars-dynamodb-local",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "3.1185.0",
+    "@aws-sdk/lib-dynamodb": "3.1185.0",
+    "@bjorntech/betterauth-dynamodb": "1.3.0",
+    "better-auth": "1.7.29"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}
