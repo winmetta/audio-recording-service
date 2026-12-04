@@ -421,8 +421,8 @@ changes. No secrets or personal records belong in the public repository.
   share-alike source licence is shown beside them.
 * Report retention, who may read reports, and the volunteer-facing wording of the
   report form in English and Burmese.
-* Which Burmese interface strings must be reviewed before the pilot, who
-  reviews them, and the Burmese font and rendering checks.
+* Who reviews the Burmese interface strings (every string is reviewed before
+  use), in what order, and the Burmese font and rendering checks.
 * Audio processing presets, loudness targets, supported formats, limits and
   curator acceptance checks, especially for very short sounds.
 * Source license verification and exact attribution display for each import.
