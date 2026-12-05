@@ -1,6 +1,7 @@
 import type {
   Agreement,
   AgreementAcceptance,
+  Invitation,
   Principal,
   RecordingRequest,
   StoredReport,
@@ -8,7 +9,7 @@ import type {
   Target,
 } from "./domain.js";
 
-/** Resolves the caller from the request. Production wires Better Auth here. */
+/** Resolves the caller from the request (Better Auth in production, headers in tests and dev). */
 export interface AuthPort {
   authenticate(headers: Headers): Promise<Principal | null>;
 }
@@ -58,6 +59,20 @@ export interface Store {
   createTake(take: Take): Promise<{ take: Take; created: boolean }>;
   listTakesByUser(userId: string): Promise<Take[]>;
 
+  putInvitation(invitation: Invitation): Promise<void>;
+  listInvitations(): Promise<Invitation[]>;
+  /** Returns false when it was already used or does not exist. */
+  cancelInvitation(id: string, at: string): Promise<boolean>;
+  /** Whether a valid invitation exists, so no sign-in link is sent to strangers. */
+  hasValidInvitation(email: string, at: string): Promise<boolean>;
+  /**
+   * Uses one valid (unused, uncancelled, unexpired) invitation for the email, in
+   * one atomic step, and returns it; null when there is none. Two sign-ins racing
+   * on one invitation get one winner. A database implements this as a
+   * conditional write on `usedAt` not existing.
+   */
+  consumeInvitation(email: string, at: string): Promise<Invitation | null>;
+
   putReport(report: StoredReport): Promise<void>;
   listReports(filter: { handled?: boolean }): Promise<StoredReport[]>;
   markReportHandled(
@@ -73,4 +88,12 @@ export interface Deps {
   blobs: BlobStore;
   now?: () => Date;
   newId?: () => string;
+  /**
+   * Origins allowed to send state-changing requests. When set, a POST, PUT or
+   * DELETE whose Origin header is another site gets 403 (cross-site request
+   * forgery protection for cookie sessions).
+   */
+  trustedOrigins?: string[];
+  /** Better Auth's request handler, mounted at /api/auth/*. */
+  authHandler?: (request: Request) => Promise<Response>;
 }

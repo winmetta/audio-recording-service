@@ -15,7 +15,18 @@ npm test
 DEV_AUTH=1 npm run dev   # http://127.0.0.1:8787, data resets on restart
 ```
 
-`DEV_AUTH=1` is required: the dev server trusts the `x-dev-user` and
+The server needs one of two local modes and refuses to start without either:
+
+- **Better Auth sign-in** (the real thing, with an in-memory database): set
+  `BETTER_AUTH_SECRET` (32 or more characters) and `BOOTSTRAP_ADMIN_EMAIL`, the
+  address of the first admin. Request a link with
+  `POST /api/auth/sign-in/magic-link` (`{"email": "..."}`, sent from the web
+  origin); the server prints the link to its console instead of emailing it.
+  Opening the link sets the session cookie. Sessions and users reset on restart.
+  `just dev-api-auth` runs this with a throwaway secret.
+- **`DEV_AUTH=1`**: header auth for quick checks, described next.
+
+`DEV_AUTH=1`: the dev server trusts the `x-dev-user` and
 `x-dev-roles` headers (for example `x-dev-roles: curator,admin`) and listens only
 on `127.0.0.1`. It refuses to start without the flag. It is for a developer's own
 machine only. Stop it with Ctrl-C. Recordings are written to `apps/api/data/`
@@ -37,6 +48,8 @@ machine only. Stop it with Ctrl-C. Recordings are written to `apps/api/data/`
 | `PUT /agreement` | admin | Publish a new agreement version; everyone must accept it again. |
 | `POST /requests/:id/takes` | assigned, claimant or curator | Upload one WebM/Opus take as the raw body. |
 | `GET /takes/mine` | signed in | My takes (metadata only). |
+| `POST /api/auth/sign-in/magic-link`, `GET /api/auth/magic-link/verify`, `GET /api/auth/get-session`, `POST /api/auth/sign-out` | anyone | Better Auth's own endpoints. A link is emailed only to an existing user or a valid invitation; everyone gets the same answer. |
+| `POST /invitations`, `GET /invitations`, `DELETE /invitations/:id` | admin | Invite by email and role (expires in 1 to 30 days, 7 by default), list, cancel. A resend is a new invitation. |
 | `POST /reports` | signed in | "Report a problem or suggestion". |
 | `GET /reports`, `POST /reports/:id/handled`, `GET /reports/groups` | admin | Read, mark handled, and see repeated problems by person and by request. |
 
@@ -65,11 +78,41 @@ the details, never the internals.
 - **Reports** carry no audio. The reporter is always the signed-in user, never
   a body field.
 
+## Sign-in decisions
+
+- **Better Auth owns sessions and sign-in links; the app owns invitations.**
+  Invitations live in the `Store`, so using one is a single atomic step
+  (`consumeInvitation`): two sign-ins racing on one invitation get one winner.
+  This fixes the spike's finding that the consume was not conditional. The
+  database hook runs for every way an account can be created, so no sign-in path
+  skips the invitation, and the role comes from the invitation, never the client.
+  If creating the account fails after the invitation was used, the admin issues
+  a new one.
+- **No mail to strangers.** The link is sent only to an existing user or a valid
+  invitation, so the sign-in form cannot be used to send mail to anyone.
+- **Roles are read from the stored user on every request**, so a role change
+  takes effect at the next request, not the next sign-in. Only the invitation
+  can set a role: Better Auth's admin plugin is not used, since its endpoints
+  (set-role, impersonate-user) would let an admin skip these rules. Disabling an
+  account is not built yet and will be an app endpoint.
+- **Cross-site protection.** State-changing requests with an `Origin` header
+  other than the web app's get 403 (Better Auth does the same for its own
+  endpoints). Cookies are `HttpOnly`, `SameSite=Lax`, and `Secure` when the API
+  URL is https.
+- **Rate limits** on sign-in links (5 per 5 minutes) and link verification, per
+  client IP from `X-Forwarded-For`. That needs a trusted proxy in front; running
+  locally with no proxy, all callers share one counter.
+- **Only email links for now.** Google sign-in needs the explicit security design
+  the proposal asks for (matching a verified identity to the invitation) and real
+  credentials, so it is not wired in.
+
 ## Not done yet
 
-- **Real auth.** The auth is an interface (`AuthPort`); Better Auth with the
-  DynamoDB adapter (see `spikes/auth-eval`) plugs in next, with the findings from
-  that spike.
+- **Database for sign-in.** Better Auth runs on an in-memory database here. The
+  spike showed the DynamoDB adapter works (`spikes/auth-eval`); swapping it in
+  waits for the DynamoDB `Store`. Its `listUsers` returns nothing under the
+  adapter's no-scan default, so an admin user list needs an app-owned index.
+- **Email delivery** of invitations and links (the console prints them now).
 - **Real storage.** DynamoDB and S3 implementations of the `Store` and
   `BlobStore` interfaces, with conditional writes for claim and take creation.
 - **Real duration.** The duration is reported by the browser. The processing

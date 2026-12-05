@@ -1,6 +1,7 @@
 import type {
   Agreement,
   AgreementAcceptance,
+  Invitation,
   RecordingRequest,
   StoredReport,
   Take,
@@ -16,9 +17,12 @@ export function createMemoryStore(): Store {
   const takes = new Map<string, Take>();
   const takeByKey = new Map<string, string>();
   const reports = new Map<string, StoredReport>();
+  const invitations = new Map<string, Invitation>();
   let agreement: Agreement | null = null;
 
   const copy = <T>(value: T): T => structuredClone(value);
+  const isValid = (i: Invitation, email: string, at: string) =>
+    i.email === email && !i.usedAt && !i.cancelledAt && i.expiresAt > at;
 
   return {
     async putTarget(target) {
@@ -100,6 +104,31 @@ export function createMemoryStore(): Store {
     },
     async listTakesByUser(userId) {
       return [...takes.values()].filter((t) => t.userId === userId).map(copy);
+    },
+
+    async putInvitation(invitation) {
+      invitations.set(invitation.id, copy(invitation));
+    },
+    async listInvitations() {
+      return [...invitations.values()].map(copy);
+    },
+    async cancelInvitation(id, at) {
+      const found = invitations.get(id);
+      if (!found || found.usedAt || found.cancelledAt) return false;
+      found.cancelledAt = at;
+      return true;
+    },
+    async hasValidInvitation(email, at) {
+      return [...invitations.values()].some((i) => isValid(i, email, at));
+    },
+    async consumeInvitation(email, at) {
+      // Synchronous between the check and the write, so it is atomic here.
+      const found = [...invitations.values()].find((i) =>
+        isValid(i, email, at),
+      );
+      if (!found) return null;
+      found.usedAt = at;
+      return copy(found);
     },
 
     async putReport(report) {
