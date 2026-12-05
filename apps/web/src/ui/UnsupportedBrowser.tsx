@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { t } from "../i18n/messages";
+import { useLocale } from "../i18n/LocaleProvider";
 import type { UnsupportedReason } from "../recorder/support";
 
 export function UnsupportedBrowser({ reason }: { reason: UnsupportedReason }) {
+  const { t } = useLocale();
   const [copied, setCopied] = useState(false);
 
   async function copyLink() {
