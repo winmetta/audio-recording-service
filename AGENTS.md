@@ -12,7 +12,7 @@ published recordings go into a shared catalog. The plan is
 [docs/proposal.md](docs/proposal.md), and it is the source of truth. The code so
 far is the local authentication spike in `spikes/auth-eval` the browser
 recorder core in `apps/web` and a local API in `apps/api` (synthetic data, no
-cloud, in-memory data).
+cloud, in-memory data, with Better Auth sign-in on an in-memory database).
 
 ## Rules
 

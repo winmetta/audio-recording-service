@@ -189,6 +189,9 @@ describe("sign-in is required everywhere except health", () => {
       ["GET", "/reports"],
       ["POST", "/reports/x/handled"],
       ["GET", "/reports/groups"],
+      ["GET", "/invitations"],
+      ["POST", "/invitations"],
+      ["DELETE", "/invitations/x"],
     ];
     for (const [method, path] of routes) {
       expect(

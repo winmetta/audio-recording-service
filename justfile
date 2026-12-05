@@ -39,6 +39,11 @@ dev-web:
 dev-api:
     cd apps/api && DEV_AUTH=1 npm run dev
 
+# Start the local API with real Better Auth sign-in (in-memory data). Prints sign-in links to the console instead of emailing; first admin is admin@example.test. Local machines only.
+[group('develop')]
+dev-api-auth:
+    cd apps/api && BETTER_AUTH_SECRET=local-dev-only-secret-local-dev-only-0001 BOOTSTRAP_ADMIN_EMAIL=admin@example.test npm run dev
+
 # Build the web app for production into apps/web/dist.
 [group('develop')]
 build:

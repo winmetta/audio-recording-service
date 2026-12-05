@@ -107,3 +107,20 @@ export interface StoredReport {
   handledBy?: string;
   handledAt?: string;
 }
+
+/** An admin's invitation. Single use, expires, one row per issue (a resend adds a row). */
+export interface Invitation {
+  id: string;
+  /** Lower-cased and trimmed: see `normalizeEmail`. */
+  email: string;
+  role: Role;
+  createdBy: string;
+  createdAt: string;
+  expiresAt: string;
+  usedAt?: string;
+  cancelledAt?: string;
+}
+
+export function normalizeEmail(email: string): string {
+  return email.trim().toLowerCase();
+}
