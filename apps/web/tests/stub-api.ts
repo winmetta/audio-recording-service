@@ -5,10 +5,14 @@ export interface Captured {
   reports: Record<string, unknown>[];
   magicLinks: Record<string, unknown>[];
   accepted: Record<string, unknown>[];
+  targets: Record<string, unknown>[];
+  requests: Record<string, unknown>[];
 }
 
 interface Options {
   signedIn?: boolean;
+  /** The signed-in user's role; contributor when omitted. */
+  role?: string;
   /** The request already claimed by this user. */
   claimed?: boolean;
   agreementAccepted?: boolean;
@@ -39,6 +43,8 @@ export async function stubApi(page: Page, options: Options = {}) {
     reports: [],
     magicLinks: [],
     accepted: [],
+    targets: [],
+    requests: [],
   };
   const json = (route: Route, data: unknown, status = 200) =>
     route.fulfill({
@@ -67,7 +73,13 @@ export async function stubApi(page: Page, options: Options = {}) {
         return json(
           route,
           state.signedIn
-            ? { user: { id: "u1", email: "alice@example.test" } }
+            ? {
+                user: {
+                  id: "u1",
+                  email: "alice@example.test",
+                  role: state.role ?? "contributor",
+                },
+              }
             : null,
         );
       case "POST /api/auth/sign-in/magic-link":
@@ -76,6 +88,37 @@ export async function stubApi(page: Page, options: Options = {}) {
       case "POST /api/auth/sign-out":
         state.signedIn = false;
         return json(route, { success: true });
+      case "GET /api/targets":
+        return json(route, captured.targets);
+      case "POST /api/targets": {
+        const target = {
+          id: `t${captured.targets.length + 1}`,
+          ...request.postDataJSON(),
+        };
+        captured.targets.push(target);
+        return json(route, target, 201);
+      }
+      case "GET /api/requests?view=all":
+        return json(route, captured.requests);
+      case "POST /api/requests": {
+        const input = request.postDataJSON();
+        const target = captured.targets.find((t) => t.id === input.targetId);
+        captured.requests.push({
+          id: `r${captured.requests.length + 1}`,
+          target,
+          instructions: { version: 1, text: input.instructions },
+          instructionHistory: [
+            { version: 1, text: input.instructions, createdAt: "now" },
+          ],
+          desiredSpeakers: input.desiredSpeakers,
+          claimCount: 0,
+          claims: [],
+          assignees: [],
+          mine: false,
+          open: input.open,
+        });
+        return json(route, captured.requests.at(-1), 201);
+      }
       case "GET /api/requests?view=mine":
         return json(route, state.claimed ? [view(true)] : []);
       case "GET /api/requests?view=available":

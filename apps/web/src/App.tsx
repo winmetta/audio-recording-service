@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
 import { useApi } from "./api/client";
 import { useSession } from "./api/session";
-import type { RequestView } from "./api/types";
+import { isCurator, type RequestView } from "./api/types";
 import { useLocale } from "./i18n/LocaleProvider";
 import { apiReportSink } from "./report/api-sink";
 import { browserEnv, checkSupport, type Support } from "./recorder/support";
+import { ManageArea } from "./manage/ManageArea";
 import { LanguageSwitcher } from "./ui/LanguageSwitcher";
 import { ReportDialog } from "./ui/ReportDialog";
 import { Requests } from "./ui/Requests";
@@ -26,6 +27,7 @@ export function App({ support: given }: Props = {}) {
   const support = useMemo(() => given ?? checkSupport(browserEnv()), [given]);
   const sink = useMemo(() => apiReportSink(api), [api]);
   const [signOutFailed, setSignOutFailed] = useState(false);
+  const [area, setArea] = useState<"record" | "manage">("record");
   const [taking, setTaking] = useState<RequestView | null>(null);
   const [report, setReport] = useState<{
     errorCode?: string;
@@ -46,6 +48,7 @@ export function App({ support: given }: Props = {}) {
               className="text-action text-sm"
               onClick={async () => {
                 setTaking(null);
+                setArea("record");
                 setSignOutFailed(!(await signOut()));
               }}
             >
@@ -54,11 +57,31 @@ export function App({ support: given }: Props = {}) {
           )}
         </div>
       </header>
+      {state.status === "in" && isCurator(state.user) && (
+        <nav className="flex gap-4" aria-label="Areas">
+          {(["record", "manage"] as const).map((name) => (
+            <button
+              key={name}
+              type="button"
+              aria-current={area === name ? "page" : undefined}
+              className={area === name ? "btn btn-primary" : "btn"}
+              onClick={() => {
+                setTaking(null);
+                setArea(name);
+              }}
+            >
+              {t(name === "record" ? "nav.record" : "nav.manage")}
+            </button>
+          ))}
+        </nav>
+      )}
       {signOutFailed && <p role="alert">{t("signin.out-failed")}</p>}
       {!support.ok ? (
         <UnsupportedBrowser reason={support.reason} />
       ) : state.status === "loading" ? null : state.status === "out" ? (
         <SignIn />
+      ) : area === "manage" && isCurator(state.user) ? (
+        <ManageArea />
       ) : taking ? (
         <TakeFlow
           request={taking}
