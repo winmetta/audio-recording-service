@@ -56,3 +56,52 @@ export function rolesOf(user: SessionUser): string[] {
 export function isCurator(user: SessionUser): boolean {
   return rolesOf(user).includes("curator");
 }
+
+export function isAdmin(user: SessionUser): boolean {
+  return rolesOf(user).includes("admin");
+}
+
+/** The pages a signed-in user may open: everyone records, curators and admins have more. */
+export function areasOf(user: SessionUser): ("record" | "manage" | "admin")[] {
+  return [
+    "record",
+    ...(isCurator(user) ? (["manage"] as const) : []),
+    ...(isAdmin(user) ? (["admin"] as const) : []),
+  ];
+}
+
+export interface InvitationView {
+  id: string;
+  email: string;
+  role: string;
+  createdAt: string;
+  expiresAt: string;
+  usedAt?: string;
+  cancelledAt?: string;
+}
+
+export interface ReportItem {
+  id: string;
+  userId: string;
+  kind: "problem" | "suggestion";
+  message: string;
+  errorCode?: string;
+  requestId?: string;
+  appVersion: string;
+  browser: string;
+  sentAt: string;
+  handled: boolean;
+}
+
+export interface ReportGroup {
+  by: "user" | "request";
+  id: string;
+  errorCode: string;
+  count: number;
+}
+
+export interface AgreementInfo {
+  version: string;
+  textKey: string;
+  publishedAt?: string;
+}
