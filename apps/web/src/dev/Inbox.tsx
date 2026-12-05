@@ -85,7 +85,7 @@ export function Inbox() {
       {failed && (
         <p role="alert" className="p-4">
           The inbox could not be loaded. Is the API running with sign-in (`just
-          dev-api-auth`)?
+          dev-api`)?
         </p>
       )}
       <div className="grid min-h-0 flex-1 grid-rows-[minmax(8rem,35%)_1fr] md:grid-cols-[22rem_1fr] md:grid-rows-1">
