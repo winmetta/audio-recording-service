@@ -62,6 +62,8 @@ export const messages = {
     "agreement.failed": "That could not be saved. Please try again.",
     "agreement.changed":
       "The agreement was updated. Please read and accept it again.",
+    "agreement.changed-take":
+      "The agreement was updated, so your recording was not sent. Please accept it again, then record again.",
     "app.title": "Win Metta recording",
     "recorder.target": "Please say",
     "recorder.allowMic": "Allow microphone",

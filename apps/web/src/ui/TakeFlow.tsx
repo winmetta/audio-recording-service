@@ -21,7 +21,7 @@ export function TakeFlow({ request, onDone, onReport }: Props) {
     AgreementState | "none" | "failed" | null
   >(null);
   const [sent, setSent] = useState(false);
-  const [changed, setChanged] = useState(false);
+  const [changed, setChanged] = useState<"form" | "take" | null>(null);
 
   const load = useCallback(async () => {
     const res = await api.request<AgreementState>("/agreement");
@@ -37,8 +37,9 @@ export function TakeFlow({ request, onDone, onReport }: Props) {
     const result = await uploadTake(api, request.id, take);
     if (result.kind === "sent") setSent(true);
     if (result.kind === "agreement-changed") {
-      // Ask again instead of losing the take silently.
-      setChanged(true);
+      // The recording goes with the recorder when the form replaces it, so say
+      // so plainly: it was not sent and has to be recorded again.
+      setChanged("take");
       await load();
     }
     return result.kind === "failed" ? { error: result.error } : null;
@@ -74,15 +75,23 @@ export function TakeFlow({ request, onDone, onReport }: Props) {
   if (!agreement.accepted) {
     return (
       <div className="space-y-4">
-        {changed && <p role="alert">{t("agreement.changed")}</p>}
+        {changed && (
+          <p role="alert">
+            {t(
+              changed === "take"
+                ? "agreement.changed-take"
+                : "agreement.changed",
+            )}
+          </p>
+        )}
         <AgreementForm
           agreementVersion={agreement.agreement.version}
           onAccepted={() => {
-            setChanged(false);
+            setChanged(null);
             void load();
           }}
           onChanged={() => {
-            setChanged(true);
+            setChanged("form");
             void load();
           }}
         />

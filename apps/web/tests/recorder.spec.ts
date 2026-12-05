@@ -230,7 +230,7 @@ test("when the agreement changed, the take is refused and the form comes back", 
   await page.getByRole("button", { name: "Submit recording" }).click();
   await expect(page.getByTestId("agreement")).toBeVisible();
   await expect(page.getByRole("alert").first()).toContainText(
-    "The agreement was updated",
+    "your recording was not sent",
   );
   expect(captured.takes).toHaveLength(1);
 });
