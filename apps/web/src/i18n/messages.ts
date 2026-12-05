@@ -11,6 +11,59 @@ export type Locale = (typeof locales)[number];
 export const messages = {
   en: {
     "language.label": "Language",
+    "signin.title": "Sign in",
+    "signin.intro":
+      "Enter the email address your invitation was sent to. We will email you a one-time sign-in link.",
+    "signin.email": "Email address",
+    "signin.send": "Email me a link",
+    "signin.sent":
+      "If this address has been invited, a sign-in link is on its way. Open it on this device. It works once and expires in a few minutes.",
+    "signin.too-many":
+      "Too many tries. Please wait a few minutes and try again.",
+    "signin.failed": "The link could not be requested. Please try again.",
+    "signin.out": "Sign out",
+    "signin.out-failed":
+      "Could not sign out. You may still be signed in. Please try again.",
+    "home.mine": "Your recordings",
+    "home.available": "Available to record",
+    "home.none-mine": "You have no recordings to make right now.",
+    "home.none-available": "There is nothing open to claim right now.",
+    "home.load-failed": "The list could not be loaded. Please reload the page.",
+    "home.record": "Record",
+    "home.claim": "Claim",
+    "home.claim-failed":
+      "That one could not be claimed (someone may have just taken it). The list has been refreshed.",
+    "home.instructions": "Instructions",
+    "home.back": "Back to the list",
+    "take.thanks": "Thank you. Your recording was sent.",
+    "take.failed": "The recording could not be sent. Please record it again.",
+    "take.not-assigned": "This recording is not assigned to you.",
+    "take.too-large":
+      "The recording is too large. Please record a shorter one.",
+    "take.sending": "Sending…",
+    "agreement.title": "Before you record",
+    "agreement.draft":
+      "Draft: this wording has not been reviewed by counsel or by Burmese readers. Do not use it with real volunteers.",
+    "agreement.age": "I confirm that I am 18 or older.",
+    "agreement.credit": "How should we credit you?",
+    "agreement.credit.anonymous": "Anonymously",
+    "agreement.credit.name": "With my name",
+    "agreement.credit.display-name": "With a display name",
+    "agreement.display-name": "Display name",
+    "agreement.optional": "Optional. Leave unticked if you do not agree.",
+    "agreement.model-training":
+      "Win Metta may use my recordings to train speech or language models.",
+    "agreement.voice-synthesis":
+      "Win Metta may use my recordings to make synthetic voices.",
+    "agreement.dataset-release":
+      "Win Metta may release my recordings in public datasets.",
+    "agreement.accept": "Accept and continue",
+    "agreement.none": "Recording is not open yet: no agreement is published.",
+    "agreement.failed": "That could not be saved. Please try again.",
+    "agreement.changed":
+      "The agreement was updated. Please read and accept it again.",
+    "agreement.changed-take":
+      "The agreement was updated, so your recording was not sent. Please accept it again, then record again.",
     "app.title": "Win Metta recording",
     "recorder.target": "Please say",
     "recorder.allowMic": "Allow microphone",
@@ -18,7 +71,6 @@ export const messages = {
     "recorder.stop": "Stop",
     "recorder.retake": "Record again",
     "recorder.submit": "Submit recording",
-    "recorder.submitUnavailable": "Submitting is not available yet.",
     "recorder.requesting": "Waiting for microphone permission…",
     "recorder.recording": "Recording…",
     "recorder.recorded":

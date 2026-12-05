@@ -1,3 +1,4 @@
+import { useState, type ReactNode } from "react";
 import { useLocale } from "../i18n/LocaleProvider";
 import type { MessageKey } from "../i18n/messages";
 import type { RecorderError } from "../recorder/recorder";
@@ -8,14 +9,26 @@ function errorMessage(error: RecorderError): MessageKey {
   return `error.${error}` as MessageKey;
 }
 
-interface Props {
-  /** The text the contributor is asked to say. */
-  target: string;
-  onReport: (errorCode?: string) => void;
+export interface TakeToSend {
+  blob: Blob;
+  durationMs: number;
 }
 
-export function RecorderPanel({ target, onReport }: Props) {
+interface Props {
+  /** What the contributor is asked to say, already rendered. */
+  target: ReactNode;
+  onReport: (errorCode?: string) => void;
+  /**
+   * Sends the take. It never retries: a failure comes back as the message to
+   * show, and the contributor records again.
+   */
+  onSubmit: (take: TakeToSend) => Promise<{ error: MessageKey } | null>;
+}
+
+export function RecorderPanel({ target, onReport, onSubmit }: Props) {
   const { t } = useLocale();
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState<MessageKey | null>(null);
   const { state, recorder } = useRecorder();
   const busy = state.status === "requesting";
   const recording = state.status === "recording";
@@ -36,9 +49,7 @@ export function RecorderPanel({ target, onReport }: Props) {
     >
       <div className="rounded-lg bg-sky p-6">
         <p className="text-sm text-muted">{t("recorder.target")}</p>
-        <p lang="pi" className="mt-1 text-3xl font-semibold">
-          {target}
-        </p>
+        <div className="mt-1">{target}</div>
       </div>
 
       {state.status === "error" && (
@@ -118,11 +129,29 @@ export function RecorderPanel({ target, onReport }: Props) {
             <button
               type="button"
               className="btn"
-              onClick={() => recorder.retake()}
+              disabled={sending}
+              onClick={() => {
+                setSendError(null);
+                recorder.retake();
+              }}
             >
               {t("recorder.retake")}
             </button>
-            <button type="button" className="btn btn-primary" disabled>
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={sending}
+              onClick={async () => {
+                setSending(true);
+                setSendError(null);
+                const failure = await onSubmit({
+                  blob: state.blob,
+                  durationMs: state.durationMs,
+                });
+                setSending(false);
+                if (failure) setSendError(failure.error);
+              }}
+            >
               {t("recorder.submit")}
             </button>
           </>
@@ -133,9 +162,19 @@ export function RecorderPanel({ target, onReport }: Props) {
         <div className="space-y-2">
           <p>{t("recorder.recorded")}</p>
           <audio controls src={state.url} className="w-full" />
-          <p className="text-sm text-muted">
-            {t("recorder.submitUnavailable")}
-          </p>
+          {sending && <p role="status">{t("take.sending")}</p>}
+          {sendError && (
+            <p role="alert" className="rounded bg-sand p-3">
+              {t(sendError)}{" "}
+              <button
+                type="button"
+                className="text-action"
+                onClick={() => onReport("upload-failed")}
+              >
+                {t("report.open")}
+              </button>
+            </p>
+          )}
         </div>
       )}
     </section>

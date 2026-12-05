@@ -21,9 +21,17 @@ The server needs one of two local modes and refuses to start without either:
   `BETTER_AUTH_SECRET` (32 or more characters) and `BOOTSTRAP_ADMIN_EMAIL`, the
   address of the first admin. Request a link with
   `POST /api/auth/sign-in/magic-link` (`{"email": "..."}`, sent from the web
-  origin); the server prints the link to its console instead of emailing it.
-  Opening the link sets the session cookie. Sessions and users reset on restart.
-  `just dev-api-auth` runs this with a throwaway secret.
+  origin); the email goes to the **dev inbox** (`GET /dev/inbox`, local modes
+  only; the web app shows it at `/inbox`) instead of being sent. Opening the
+  link sets the session cookie. Sessions and users reset on restart.
+  `just dev-api-auth` runs this with a throwaway secret and `BETTER_AUTH_URL`
+  set to the web app's address, so the link in the email opens through the web
+  app's `/api` forwarding and the cookie lands on the web origin. Locally any
+  address may ask for a link and signs in as a contributor (`openSignIn`; set
+  `OPEN_SIGN_IN=0` to try the real invitation rule, which also brings back the
+  limit of 5 link requests per 5 minutes); the first admin is still
+  `admin@example.test`. Both local modes start with one synthetic sample request
+  to claim (`src/seed.ts`).
 - **`DEV_AUTH=1`**: header auth for quick checks, described next.
 
 `DEV_AUTH=1`: the dev server trusts the `x-dev-user` and
@@ -112,7 +120,7 @@ the details, never the internals.
   spike showed the DynamoDB adapter works (`spikes/auth-eval`); swapping it in
   waits for the DynamoDB `Store`. Its `listUsers` returns nothing under the
   adapter's no-scan default, so an admin user list needs an app-owned index.
-- **Email delivery** of invitations and links (the console prints them now).
+- **Email delivery** of invitations and links (the dev inbox holds them for now).
 - **Real storage.** DynamoDB and S3 implementations of the `Store` and
   `BlobStore` interfaces, with conditional writes for claim and take creation.
 - **Real duration.** The duration is reported by the browser. The processing

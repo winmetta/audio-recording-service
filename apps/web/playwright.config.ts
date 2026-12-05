@@ -3,7 +3,7 @@ import { defineConfig } from "@playwright/test";
 export default defineConfig({
   testDir: "tests",
   webServer: {
-    // A production-style build in "test" mode (it also exposes the reports hook).
+    // A production-style build in "test" mode (it also includes the dev inbox page).
     command:
       "npx vite build --mode test --outDir dist-test && npx vite preview --outDir dist-test --port 5199 --strictPort",
     url: "http://localhost:5199",

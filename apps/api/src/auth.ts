@@ -2,6 +2,7 @@ import { betterAuth, type BetterAuthOptions } from "better-auth";
 import { memoryAdapter } from "better-auth/adapters/memory";
 import { magicLink } from "better-auth/plugins";
 import { normalizeEmail, roles, type Principal, type Role } from "./domain.js";
+import { buildSignInEmail, type Mailer } from "./mailer.js";
 import type { AuthPort, Store } from "./ports.js";
 
 export interface AuthConfig {
@@ -13,8 +14,14 @@ export interface AuthConfig {
   baseURL: string;
   /** The web app's origin(s): checked on every sign-in request. */
   trustedOrigins: string[];
-  /** Delivers the one-time sign-in link. Local runs print it; email comes later. */
-  sendSignInLink: (email: string, url: string) => void | Promise<void>;
+  /** Delivers the sign-in email. Local runs use the dev inbox. */
+  mailer: Mailer;
+  /**
+   * Local development only: any address that asks for a link is invited as a
+   * contributor on the spot, so a developer can sign in with any email. Never
+   * set it for a real deployment: it turns the invitation rule off.
+   */
+  openSignIn?: boolean;
   now?: () => Date;
 }
 
@@ -46,7 +53,12 @@ export function createAuth(config: AuthConfig) {
       window: 60,
       max: 100,
       customRules: {
-        "/sign-in/magic-link": { window: 300, max: 5 },
+        // Local runs share one counter (no proxy sets a client address), so the
+        // open-sign-in mode would lock a developer out after five tries.
+        "/sign-in/magic-link": {
+          window: 300,
+          max: config.openSignIn ? 1000 : 5,
+        },
         "/magic-link/verify": { window: 60, max: 10 },
       },
     },
@@ -76,13 +88,22 @@ export function createAuth(config: AuthConfig) {
           // from the endpoint but no mail, so the form cannot be used to spam.
           const ctx = await auth.$context;
           const user = await ctx.internalAdapter.findUserByEmail(address);
-          const known =
+          const at = now();
+          let known =
             user !== null ||
-            (await config.store.hasValidInvitation(
-              address,
-              now().toISOString(),
-            ));
-          if (known) await config.sendSignInLink(address, url);
+            (await config.store.hasValidInvitation(address, at.toISOString()));
+          if (!known && config.openSignIn) {
+            await config.store.putInvitation({
+              id: crypto.randomUUID(),
+              email: address,
+              role: "contributor",
+              createdBy: "dev-open-sign-in",
+              createdAt: at.toISOString(),
+              expiresAt: new Date(at.getTime() + 60 * 60 * 1000).toISOString(),
+            });
+            known = true;
+          }
+          if (known) await config.mailer.send(buildSignInEmail(address, url));
         },
       }),
     ],

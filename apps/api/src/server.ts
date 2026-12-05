@@ -3,7 +3,9 @@ import { createApp } from "./app.js";
 import { betterAuthPort, createAuth, memoryAuthDatabase } from "./auth.js";
 import { normalizeEmail, roles, type Principal, type Role } from "./domain.js";
 import { createFsBlobStore } from "./fs-blob-store.js";
+import { createDevInbox } from "./mailer.js";
 import { createMemoryStore } from "./memory-store.js";
+import { seedSample } from "./seed.js";
 import type { AuthPort, Deps } from "./ports.js";
 
 /**
@@ -40,6 +42,7 @@ if (!devMode && secret.length < 32) {
 }
 
 const store = createMemoryStore();
+await seedSample(store, new Date());
 await store.putAgreement({
   version: "draft-0",
   textKey: "agreement.draft",
@@ -52,6 +55,7 @@ let deps: Deps = {
   blobs: createFsBlobStore("data/blobs"),
 };
 let mode = "dev auth";
+const inbox = createDevInbox();
 if (!devMode) {
   const auth = createAuth({
     store,
@@ -59,10 +63,19 @@ if (!devMode) {
     secret,
     baseURL: apiUrl,
     trustedOrigins: [webOrigin],
-    // Local email capture: the link is printed here, not mailed. Real email
-    // delivery is a later slice. Never run this mode on a shared host.
-    sendSignInLink: (email, url) =>
-      console.log(`Sign-in link for ${email}: ${url}`),
+    // Local runs let any email sign in as a contributor. OPEN_SIGN_IN=0 turns
+    // that off to try the real invitation rule.
+    openSignIn: process.env.OPEN_SIGN_IN !== "0",
+    // Local email capture: mail is kept in the dev inbox, not delivered. Real
+    // email delivery is a later slice. Never run this mode on a shared host.
+    mailer: {
+      async send(email) {
+        await inbox.mailer.send(email);
+        console.log(
+          `Email to ${email.to}: "${email.subject}". Read it at ${webOrigin}/inbox`,
+        );
+      },
+    },
   });
   const first = process.env.BOOTSTRAP_ADMIN_EMAIL;
   if (first) {
@@ -83,8 +96,11 @@ if (!devMode) {
     auth: betterAuthPort(auth),
     authHandler: auth.handler,
     trustedOrigins: [webOrigin],
+    devInbox: inbox,
   };
-  mode = "Better Auth, memory sessions";
+  mode = `Better Auth, memory sessions${
+    process.env.OPEN_SIGN_IN === "0" ? "" : ", ANY EMAIL CAN SIGN IN"
+  }`;
 }
 const app = createApp(deps);
 serve({ fetch: app.fetch, port, hostname: "127.0.0.1" }, () => {

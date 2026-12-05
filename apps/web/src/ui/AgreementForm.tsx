@@ -1,0 +1,134 @@
+import { useState, type FormEvent } from "react";
+import { jsonInit, useApi } from "../api/client";
+import { useLocale } from "../i18n/LocaleProvider";
+
+type Credit = "anonymous" | "name" | "display-name";
+
+interface Props {
+  agreementVersion: string;
+  onAccepted: () => void;
+  /** The agreement changed while the form was open: load the new one. */
+  onChanged: () => void;
+}
+
+/**
+ * The release a contributor accepts before recording. The wording is a draft
+ * until counsel and Burmese readers have reviewed it (proposal §7), and the
+ * form says so. The optional uses are separate and start unticked.
+ */
+export function AgreementForm({
+  agreementVersion,
+  onAccepted,
+  onChanged,
+}: Props) {
+  const { t } = useLocale();
+  const api = useApi();
+  const [age, setAge] = useState(false);
+  const [credit, setCredit] = useState<Credit>("anonymous");
+  const [displayName, setDisplayName] = useState("");
+  const [optional, setOptional] = useState({
+    modelTraining: false,
+    voiceSynthesis: false,
+    datasetRelease: false,
+  });
+  const [status, setStatus] = useState<"editing" | "sending" | "failed">(
+    "editing",
+  );
+
+  const needsName = credit === "display-name";
+  const ready = age && (!needsName || displayName.trim() !== "");
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setStatus("sending");
+    const res = await api.request(
+      "/agreement/accept",
+      jsonInit("POST", {
+        agreementVersion,
+        ageConfirmed: true,
+        credit,
+        ...(needsName ? { displayName: displayName.trim() } : {}),
+        optional,
+      }),
+    );
+    if (res.ok) return onAccepted();
+    if (res.status === 409) return onChanged();
+    setStatus("failed");
+  }
+
+  const choices = [
+    ["modelTraining", "agreement.model-training"],
+    ["voiceSynthesis", "agreement.voice-synthesis"],
+    ["datasetRelease", "agreement.dataset-release"],
+  ] as const;
+
+  return (
+    <form
+      onSubmit={submit}
+      data-testid="agreement"
+      className="space-y-5 rounded-lg bg-sand p-6"
+    >
+      <h2 className="text-xl font-bold">{t("agreement.title")}</h2>
+      <p role="note" className="font-semibold">
+        {t("agreement.draft")}
+      </p>
+      <label className="flex items-center gap-2">
+        <input
+          type="checkbox"
+          checked={age}
+          onChange={(event) => setAge(event.target.checked)}
+        />
+        {t("agreement.age")}
+      </label>
+      <fieldset className="space-y-1">
+        <legend className="font-semibold">{t("agreement.credit")}</legend>
+        {(["anonymous", "name", "display-name"] as const).map((value) => (
+          <label key={value} className="flex items-center gap-2">
+            <input
+              type="radio"
+              name="credit"
+              checked={credit === value}
+              onChange={() => setCredit(value)}
+            />
+            {t(`agreement.credit.${value}`)}
+          </label>
+        ))}
+      </fieldset>
+      {needsName && (
+        <label className="block">
+          <span className="font-semibold">{t("agreement.display-name")}</span>
+          <input
+            className="mt-1 w-full rounded border p-2"
+            value={displayName}
+            maxLength={80}
+            onChange={(event) => setDisplayName(event.target.value)}
+          />
+        </label>
+      )}
+      <fieldset className="space-y-1">
+        <legend className="font-semibold">{t("agreement.optional")}</legend>
+        {choices.map(([field, key]) => (
+          <label key={field} className="flex items-start gap-2">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={optional[field]}
+              onChange={(event) =>
+                setOptional({ ...optional, [field]: event.target.checked })
+              }
+            />
+            {t(key)}
+          </label>
+        ))}
+      </fieldset>
+      {status === "failed" && <p role="alert">{t("agreement.failed")}</p>}
+      <button
+        type="submit"
+        className="btn btn-primary"
+        disabled={!ready || status === "sending"}
+      >
+        {t("agreement.accept")}
+      </button>
+    </form>
+  );
+}

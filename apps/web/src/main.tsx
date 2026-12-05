@@ -1,19 +1,27 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { App, memoryReportSink } from "./App";
+import { App } from "./App";
+import { DevTools } from "./dev/DevTools";
+import { Inbox } from "./dev/Inbox";
 import { LocaleProvider } from "./i18n/LocaleProvider";
 import "./index.css";
 
-// Development and test builds only: lets the browser tests read the reports the app "sent".
-if (import.meta.env.DEV || import.meta.env.MODE === "test") {
-  (window as unknown as { __reports: unknown }).__reports =
-    memoryReportSink.sent;
-}
+// The dev inbox exists only in development and test builds: a production build
+// replaces this condition with false and drops the page.
+const showInbox =
+  (import.meta.env.DEV || import.meta.env.MODE === "test") &&
+  window.location.pathname === "/inbox";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <LocaleProvider>
-      <App />
-    </LocaleProvider>
+    {showInbox ? (
+      <Inbox />
+    ) : (
+      <LocaleProvider>
+        <App />
+        {/* Development servers only: a production build drops it. */}
+        {import.meta.env.DEV && <DevTools />}
+      </LocaleProvider>
+    )}
   </StrictMode>,
 );

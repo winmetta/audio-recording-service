@@ -1,5 +1,6 @@
 import { betterAuthPort, createAuth, memoryAuthDatabase } from "../src/auth.js";
 import { createApp } from "../src/app.js";
+import { createDevInbox } from "../src/mailer.js";
 import { createMemoryBlobStore } from "../src/fs-blob-store.js";
 import { createMemoryStore } from "../src/memory-store.js";
 import type { Invitation, Role } from "../src/domain.js";
@@ -12,23 +13,37 @@ export const WEB = "http://localhost:5173";
 const NOW = new Date("2026-12-04T12:00:00Z");
 
 /** The real Better Auth (memory database) behind the real API, with captured email. */
-export async function setupAuth() {
+export async function setupAuth(
+  options: { devInbox?: boolean; openSignIn?: boolean } = {},
+) {
   const store = createMemoryStore();
-  const sent: { email: string; url: string }[] = [];
   let clock = NOW;
+  const inbox = createDevInbox(() => clock);
+  // Each email sent, with the sign-in link taken from its text.
+  const sent = {
+    get length() {
+      return inbox.list().length;
+    },
+    at: (index: number) => {
+      const email = [...inbox.list()].reverse()[index];
+      return email && { email: email.to, url: email.links[0]! };
+    },
+  };
   const auth = createAuth({
     store,
     database: memoryAuthDatabase(),
     secret: "test-secret-test-secret-test-secret-123",
     baseURL: "http://127.0.0.1:8787",
     trustedOrigins: [WEB],
-    sendSignInLink: (email, url) => void sent.push({ email, url }),
+    mailer: inbox.mailer,
+    openSignIn: options.openSignIn,
     now: () => clock,
   });
   let n = 0;
   const app = createApp({
     auth: betterAuthPort(auth),
     authHandler: auth.handler,
+    ...(options.devInbox === false ? {} : { devInbox: inbox }),
     trustedOrigins: [WEB],
     store,
     blobs: createMemoryBlobStore(),
@@ -71,7 +86,7 @@ export async function setupAuth() {
   async function signIn(email: string): Promise<string | null> {
     const before = sent.length;
     await requestLink(email);
-    const link = sent[before];
+    const link = sent.at(before);
     if (!link) return null;
     const url = new URL(link.url);
     const res = await request(url.pathname + url.search);
@@ -93,6 +108,7 @@ export async function setupAuth() {
     auth,
     store,
     sent,
+    inbox,
     invite,
     request,
     requestLink,

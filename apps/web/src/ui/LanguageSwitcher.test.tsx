@@ -1,6 +1,8 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { App } from "../App";
+import { ApiProvider } from "../api/client";
+import { fakeApi } from "../test-support/fake-api";
 import { LocaleProvider } from "../i18n/LocaleProvider";
 import { STORAGE_KEY, type Catalogs } from "../i18n/locale";
 import { messages, type MessageKey } from "../i18n/messages";
@@ -12,7 +14,23 @@ const second = Object.fromEntries(
 ) as Record<MessageKey, string>;
 const two: Catalogs = { en: messages.en, xx: second };
 
-function renderApp(over: { catalogs?: Catalogs; languages?: string[] } = {}) {
+const signedOut = { "GET /auth/get-session": { data: null } };
+const signedIn = {
+  "GET /auth/get-session": {
+    data: { user: { id: "u", email: "a@example.test" } },
+  },
+  "GET /requests?view=mine": { data: [] },
+  "GET /requests?view=available": { data: [] },
+};
+
+function renderApp(
+  over: {
+    catalogs?: Catalogs;
+    languages?: string[];
+    routes?: Record<string, { data: unknown }>;
+  } = {},
+) {
+  const api = fakeApi(over.routes ?? signedOut);
   return render(
     <LocaleProvider
       catalogs={over.catalogs ?? two}
@@ -20,7 +38,9 @@ function renderApp(over: { catalogs?: Catalogs; languages?: string[] } = {}) {
       storage={window.localStorage}
       browserLanguages={over.languages ?? ["en-US"]}
     >
-      <App />
+      <ApiProvider client={api.client}>
+        <App />
+      </ApiProvider>
     </LocaleProvider>,
   );
 }
@@ -68,10 +88,12 @@ describe("language setting", () => {
     expect(screen.getByLabelText("Language")).toBeTruthy();
   });
 
-  it("keeps what the volunteer typed in the report form when the language changes", () => {
-    renderApp();
+  it("keeps what the volunteer typed in the report form when the language changes", async () => {
+    renderApp({ routes: signedIn });
     fireEvent.click(
-      screen.getByRole("button", { name: "Report a problem or suggestion" }),
+      await screen.findByRole("button", {
+        name: "Report a problem or suggestion",
+      }),
     );
     const box = screen.getByRole("textbox") as HTMLTextAreaElement;
     fireEvent.change(box, { target: { value: "the sound cut out" } });
@@ -95,7 +117,9 @@ describe("language setting", () => {
     try {
       render(
         <LocaleProvider catalogs={two} names={{ en: "English", xx: "Second" }}>
-          <App />
+          <ApiProvider client={fakeApi(signedOut).client}>
+            <App />
+          </ApiProvider>
         </LocaleProvider>,
       );
       fireEvent.change(screen.getByLabelText("Language"), {
