@@ -28,6 +28,8 @@ Stop the dev server before finishing (Ctrl-C in its terminal).
 | `src/report/report.ts` | The "Report a problem or suggestion" message: kind, text, cause, app version, coarse browser and time. No audio, no account data. |
 | `src/ui/` | The recorder panel, the "open this in Chrome" page and the report dialog. |
 | `src/i18n/messages.ts` | Message keys and a locale registry. English only: Burmese strings wait for review by native readers. |
+| `src/i18n/locale.ts`, `LocaleProvider.tsx` | The language setting: starts from the saved choice, else the browser's language, else English; sets the page `lang`; remembers the choice on the device. |
+| `src/ui/LanguageSwitcher.tsx` | The language control in the header (also on the "open this in Chrome" page). It shows only when two or more languages are available. |
 
 ## Decisions in this slice
 
@@ -49,8 +51,16 @@ Stop the dev server before finishing (Ctrl-C in its terminal).
   Chromium build `winmetta-platform` already installs on a developer machine.
   Update it together with that repository.
 
+- **Language setting.** Only a language with a complete catalog is ever offered,
+  and the type checker rejects a catalog with a missing key, so a half-translated
+  screen cannot ship. Switching keeps the page, the recording and any form text
+  (the provider sits above the screens). With English alone the control is
+  hidden. To add Burmese after native-reader review: add `my` to `locales`,
+  `messages` and `localeNames`, then check the font, line breaking and a 375 px
+  layout. Saving the choice with the account comes with sign-in.
+
 ## Not done yet
 
 Requests and targets from a server, claiming, upload and private storage,
-agreement acceptance, sign-in, the Burmese interface, and testing on Android and
-with real microphones and phones.
+agreement acceptance, sign-in, the Burmese strings and font checks, and testing
+on Android and with real microphones and phones.

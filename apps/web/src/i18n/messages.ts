@@ -1,13 +1,16 @@
 /**
  * Message keys with a locale registry. Only English exists so far: Burmese
  * strings need review by native readers before they ship (proposal §7), so
- * none are written here yet. Add a locale by adding it to `locales`.
+ * none are written here yet. To add one: add its code to `locales`, a complete
+ * catalog to `messages` and its own name to `localeNames` (the type checker
+ * rejects a missing key), once native readers have reviewed it.
  */
 export const locales = ["en"] as const;
 export type Locale = (typeof locales)[number];
 
 export const messages = {
   en: {
+    "language.label": "Language",
     "app.title": "Win Metta recording",
     "recorder.target": "Please say",
     "recorder.allowMic": "Allow microphone",
@@ -53,6 +56,8 @@ export const messages = {
 
 export type MessageKey = keyof (typeof messages)["en"];
 
-export function t(key: MessageKey, locale: Locale = "en"): string {
-  return messages[locale][key];
-}
+/** Each language's own name, shown in the language control. */
+export const localeNames = { en: "English" } as const satisfies Record<
+  Locale,
+  string
+>;

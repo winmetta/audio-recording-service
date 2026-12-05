@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { t } from "../i18n/messages";
+import { useLocale } from "../i18n/LocaleProvider";
 import {
   buildReport,
   type ReportKind,
@@ -22,6 +22,7 @@ export function ReportDialog({
   requestId,
   onClose,
 }: Props) {
+  const { t } = useLocale();
   const [kind, setKind] = useState<ReportKind>(
     errorCode ? "problem" : "suggestion",
   );

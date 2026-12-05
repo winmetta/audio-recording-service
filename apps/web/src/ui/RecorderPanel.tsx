@@ -1,4 +1,5 @@
-import { t, type MessageKey } from "../i18n/messages";
+import { useLocale } from "../i18n/LocaleProvider";
+import type { MessageKey } from "../i18n/messages";
 import type { RecorderError } from "../recorder/recorder";
 import { useRecorder } from "../recorder/use-recorder";
 
@@ -14,6 +15,7 @@ interface Props {
 }
 
 export function RecorderPanel({ target, onReport }: Props) {
+  const { t } = useLocale();
   const { state, recorder } = useRecorder();
   const busy = state.status === "requesting";
   const recording = state.status === "recording";
