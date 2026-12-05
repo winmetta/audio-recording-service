@@ -1,7 +1,19 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+import { stubApi } from "./stub-api";
+
+/** Signed in with a claimed request and an accepted agreement: straight to the recorder. */
+async function openRecorder(page: Page) {
+  await stubApi(page, {
+    signedIn: true,
+    claimed: true,
+    agreementAccepted: true,
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Record", exact: true }).click();
+}
 
 test("records a real WebM/Opus take in Chromium", async ({ page }) => {
-  await page.goto("/");
+  await openRecorder(page);
   await page.getByRole("button", { name: "Allow microphone" }).click();
   await expect(page.getByTestId("recorder")).toHaveAttribute(
     "data-state",
@@ -44,7 +56,7 @@ test("records a real WebM/Opus take in Chromium", async ({ page }) => {
 test("a very short take is rejected and the contributor can record again", async ({
   page,
 }) => {
-  await page.goto("/");
+  await openRecorder(page);
   await page.getByRole("button", { name: "Allow microphone" }).click();
   await page.getByRole("button", { name: "Record", exact: true }).click();
   await page.getByRole("button", { name: "Stop" }).click();
@@ -59,6 +71,7 @@ test("a very short take is rejected and the contributor can record again", async
 test("shows the Chrome page when MediaRecorder is missing (an unsupported browser)", async ({
   page,
 }) => {
+  await stubApi(page);
   await page.addInitScript(() => {
     Reflect.deleteProperty(window, "MediaRecorder");
   });
@@ -73,11 +86,17 @@ test("shows the Chrome page when MediaRecorder is missing (an unsupported browse
 test("a blocked microphone shows steps, and the contributor can report it", async ({
   page,
 }) => {
+  const captured = await stubApi(page, {
+    signedIn: true,
+    claimed: true,
+    agreementAccepted: true,
+  });
   await page.addInitScript(() => {
     navigator.mediaDevices.getUserMedia = () =>
       Promise.reject(new DOMException("blocked", "NotAllowedError"));
   });
   await page.goto("/");
+  await page.getByRole("button", { name: "Record", exact: true }).click();
   await page.getByRole("button", { name: "Allow microphone" }).click();
   await expect(page.getByRole("alert")).toContainText(
     "The microphone is blocked",
@@ -96,14 +115,158 @@ test("a blocked microphone shows steps, and the contributor can report it", asyn
     page.getByText("Thank you. The team has your message."),
   ).toBeVisible();
 
-  const reports = await page.evaluate(
-    () => (window as unknown as { __reports: unknown[] }).__reports,
-  );
-  expect(reports).toHaveLength(1);
-  expect(reports[0]).toMatchObject({
+  expect(captured.reports).toHaveLength(1);
+  expect(captured.reports[0]).toMatchObject({
     kind: "problem",
     errorCode: "denied",
+    requestId: "r1",
     message: "Mic stays blocked",
-    appVersion: "0.0.0-recorder-core",
+    appVersion: "0.0.0-api-connected",
   });
+});
+
+test("claims a request, accepts the agreement, records and sends one take", async ({
+  page,
+}) => {
+  const captured = await stubApi(page, { signedIn: true });
+  await page.goto("/");
+
+  await page.getByRole("button", { name: "Claim" }).click();
+  await page.getByRole("button", { name: "Record", exact: true }).click();
+
+  // The agreement comes first; the optional uses start unticked.
+  await expect(page.getByTestId("agreement")).toBeVisible();
+  for (const box of await page.getByRole("checkbox").all()) {
+    await expect(box).not.toBeChecked();
+  }
+  await page.getByLabel("I confirm that I am 18 or older.").check();
+  await page.getByRole("button", { name: "Accept and continue" }).click();
+  expect(captured.accepted[0]).toMatchObject({
+    agreementVersion: "v1",
+    ageConfirmed: true,
+    credit: "anonymous",
+  });
+
+  await page.getByRole("button", { name: "Allow microphone" }).click();
+  await page.getByRole("button", { name: "Record", exact: true }).click();
+  await page.waitForTimeout(1200);
+  await page.getByRole("button", { name: "Stop" }).click();
+  await page.getByRole("button", { name: "Submit recording" }).click();
+  await expect(
+    page.getByText("Thank you. Your recording was sent."),
+  ).toBeVisible();
+
+  // Exactly one upload, shaped the way the API requires.
+  expect(captured.takes).toHaveLength(1);
+  const take = captured.takes[0]!;
+  expect(take.headers["content-type"]).toMatch(/^audio\/webm/);
+  expect(Number(take.headers["x-duration-ms"])).toBeGreaterThanOrEqual(1000);
+  expect(take.headers["idempotency-key"]).toMatch(/[0-9a-f-]{36}/);
+  expect(Array.from(take.body.subarray(0, 4))).toEqual([
+    0x1a, 0x45, 0xdf, 0xa3,
+  ]);
+});
+
+test("a failed upload is not retried: the contributor records again", async ({
+  page,
+}) => {
+  const captured = await stubApi(page, {
+    signedIn: true,
+    claimed: true,
+    agreementAccepted: true,
+    takeStatus: 500,
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Record", exact: true }).click();
+  await page.getByRole("button", { name: "Allow microphone" }).click();
+  await page.getByRole("button", { name: "Record", exact: true }).click();
+  await page.waitForTimeout(1200);
+  await page.getByRole("button", { name: "Stop" }).click();
+  await page.getByRole("button", { name: "Submit recording" }).click();
+  await expect(page.getByRole("alert")).toContainText(
+    "could not be sent. Please record it again",
+  );
+  await page.waitForTimeout(500);
+  expect(captured.takes).toHaveLength(1);
+  await expect(
+    page.getByRole("button", { name: "Record again" }),
+  ).toBeEnabled();
+});
+
+test("signed out, the page asks for a sign-in link and gives one neutral answer", async ({
+  page,
+}) => {
+  const captured = await stubApi(page);
+  await page.goto("/");
+  await expect(page.getByTestId("sign-in")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Report a problem/ }),
+  ).toHaveCount(0);
+  await page.getByLabel("Email address").fill("alice@example.test");
+  await page.getByRole("button", { name: "Email me a link" }).click();
+  await expect(
+    page.getByText(/If this address has been invited/),
+  ).toBeVisible();
+  expect(captured.magicLinks).toEqual([
+    { email: "alice@example.test", callbackURL: "/" },
+  ]);
+});
+
+test("when the agreement changed, the take is refused and the form comes back", async ({
+  page,
+}) => {
+  const captured = await stubApi(page, {
+    signedIn: true,
+    claimed: true,
+    agreementAccepted: true,
+    takeStatus: 403,
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Record", exact: true }).click();
+  await page.getByRole("button", { name: "Allow microphone" }).click();
+  await page.getByRole("button", { name: "Record", exact: true }).click();
+  await page.waitForTimeout(1200);
+  await page.getByRole("button", { name: "Stop" }).click();
+  await page.getByRole("button", { name: "Submit recording" }).click();
+  await expect(page.getByTestId("agreement")).toBeVisible();
+  await expect(page.getByRole("alert").first()).toContainText(
+    "The agreement was updated",
+  );
+  expect(captured.takes).toHaveLength(1);
+});
+
+test("the dev inbox lists emails on the left and opens one on the right", async ({
+  page,
+}) => {
+  const linkFor = (token: string) =>
+    `http://localhost:5199/api/auth/magic-link/verify?token=${token}&callbackURL=%2F`;
+  const email = (id: string, to: string, token: string, sentAt: string) => ({
+    id,
+    to,
+    subject: "Your Win Metta sign-in link",
+    text: `Hello,\n\nUse this link to sign in.\n\n${linkFor(token)}\n`,
+    sentAt,
+    links: [linkFor(token)],
+  });
+  await stubApi(page, {
+    emails: [
+      email("e2", "bob@example.test", "bbb", "2026-12-04T12:05:00.000Z"),
+      email("e1", "alice@example.test", "aaa", "2026-12-04T12:00:00.000Z"),
+    ],
+  });
+  await page.goto("/inbox");
+  const list = page.getByTestId("inbox-list");
+  const pane = page.getByTestId("inbox-message");
+  await expect(list.getByRole("button")).toHaveCount(2);
+
+  // The newest message is open first.
+  await expect(pane.getByText("bob@example.test")).toBeVisible();
+  await expect(pane.getByText(/Use this link to sign in/)).toBeVisible();
+  await expect(
+    pane.getByRole("link", { name: linkFor("bbb") }),
+  ).toHaveAttribute("href", linkFor("bbb"));
+
+  await list.getByRole("button", { name: /alice@example.test/ }).click();
+  await expect(pane.getByText("alice@example.test")).toBeVisible();
+  await expect(pane.getByRole("link", { name: linkFor("aaa") })).toBeVisible();
 });

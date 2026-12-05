@@ -29,7 +29,7 @@ install:
 
 # ---------------------------------------------------------------- Develop
 
-# Start the web app at http://localhost:5173 (open it in Chrome). Stop it with Ctrl-C.
+# Start the web app at http://localhost:5173 (open it in Chrome); it forwards /api to the local API on 127.0.0.1:8787 (start `just dev-api-auth` first). Stop it with Ctrl-C.
 [group('develop')]
 dev-web:
     cd apps/web && npm run dev
@@ -39,10 +39,10 @@ dev-web:
 dev-api:
     cd apps/api && DEV_AUTH=1 npm run dev
 
-# Start the local API with real Better Auth sign-in (in-memory data). Prints sign-in links to the console instead of emailing; first admin is admin@example.test. Local machines only.
+# Start the local API with real Better Auth sign-in (in-memory data) for use with `just dev-web`. Email goes to the dev inbox at http://localhost:5173/inbox instead of being sent; any email address may sign in (as a contributor) and the first admin is admin@example.test. Local machines only.
 [group('develop')]
 dev-api-auth:
-    cd apps/api && BETTER_AUTH_SECRET=local-dev-only-secret-local-dev-only-0001 BOOTSTRAP_ADMIN_EMAIL=admin@example.test npm run dev
+    cd apps/api && BETTER_AUTH_URL=http://localhost:5173 WEB_ORIGIN=http://localhost:5173 BETTER_AUTH_SECRET=local-dev-only-secret-local-dev-only-0001 BOOTSTRAP_ADMIN_EMAIL=admin@example.test npm run dev
 
 # Build the web app for production into apps/web/dist.
 [group('develop')]

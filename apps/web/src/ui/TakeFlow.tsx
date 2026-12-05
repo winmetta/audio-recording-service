@@ -1,0 +1,103 @@
+import { useCallback, useEffect, useState } from "react";
+import { useApi } from "../api/client";
+import type { AgreementState, RequestView } from "../api/types";
+import { useLocale } from "../i18n/LocaleProvider";
+import { AgreementForm } from "./AgreementForm";
+import { RecorderPanel, type TakeToSend } from "./RecorderPanel";
+import { TargetText } from "./TargetText";
+import { uploadTake } from "./upload";
+
+interface Props {
+  request: RequestView;
+  onDone: () => void;
+  onReport: (errorCode?: string, requestId?: string) => void;
+}
+
+/** Agreement first if it is not accepted yet, then recording and sending one take. */
+export function TakeFlow({ request, onDone, onReport }: Props) {
+  const { t } = useLocale();
+  const api = useApi();
+  const [agreement, setAgreement] = useState<
+    AgreementState | "none" | "failed" | null
+  >(null);
+  const [sent, setSent] = useState(false);
+  const [changed, setChanged] = useState(false);
+
+  const load = useCallback(async () => {
+    const res = await api.request<AgreementState>("/agreement");
+    if (res.ok && res.data) setAgreement(res.data);
+    else setAgreement(res.status === 404 ? "none" : "failed");
+  }, [api]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function send(take: TakeToSend) {
+    const result = await uploadTake(api, request.id, take);
+    if (result.kind === "sent") setSent(true);
+    if (result.kind === "agreement-changed") {
+      // Ask again instead of losing the take silently.
+      setChanged(true);
+      await load();
+    }
+    return result.kind === "failed" ? { error: result.error } : null;
+  }
+
+  const back = (
+    <button type="button" className="text-action" onClick={onDone}>
+      {t("home.back")}
+    </button>
+  );
+
+  if (sent) {
+    return (
+      <div className="space-y-4" data-testid="take-sent">
+        <p role="status" className="rounded bg-sky p-3">
+          {t("take.thanks")}
+        </p>
+        {back}
+      </div>
+    );
+  }
+  if (agreement === null) return null;
+  if (agreement === "none" || agreement === "failed") {
+    return (
+      <div className="space-y-4">
+        <p role="alert">
+          {t(agreement === "none" ? "agreement.none" : "home.load-failed")}
+        </p>
+        {back}
+      </div>
+    );
+  }
+  if (!agreement.accepted) {
+    return (
+      <div className="space-y-4">
+        {changed && <p role="alert">{t("agreement.changed")}</p>}
+        <AgreementForm
+          agreementVersion={agreement.agreement.version}
+          onAccepted={() => {
+            setChanged(false);
+            void load();
+          }}
+          onChanged={() => {
+            setChanged(true);
+            void load();
+          }}
+        />
+        {back}
+      </div>
+    );
+  }
+  return (
+    <div className="space-y-4">
+      <RecorderPanel
+        target={<TargetText target={request.target} />}
+        onReport={(code) => onReport(code, request.id)}
+        onSubmit={send}
+      />
+      {back}
+    </div>
+  );
+}

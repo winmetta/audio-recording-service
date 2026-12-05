@@ -3,6 +3,7 @@ import { agreementRoutes } from "./routes-agreement.js";
 import { reportRoutes } from "./routes-reports.js";
 import { requestRoutes } from "./routes-requests.js";
 import { takeRoutes } from "./routes-takes.js";
+import { devRoutes } from "./routes-dev.js";
 import { invitationRoutes } from "./routes-invitations.js";
 import { checkOrigin, requireUser, withDeps, type Env } from "./http.js";
 import type { Deps } from "./ports.js";
@@ -13,6 +14,7 @@ export function createApp(deps: Deps) {
   if (deps.trustedOrigins) app.use("*", checkOrigin(deps.trustedOrigins));
   // Public routes go here, before the sign-in check below.
   app.get("/health", (c) => c.json({ ok: true }));
+  if (deps.devInbox) app.route("/", devRoutes(deps.devInbox));
   // Better Auth's own endpoints (sign-in, sign-out, session) are public: they
   // do their own checks. Mounted only when the server was given a handler.
   if (deps.authHandler) {

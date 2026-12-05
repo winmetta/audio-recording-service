@@ -1,0 +1,307 @@
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import type { ReactNode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { App } from "../App";
+import { ApiProvider } from "../api/client";
+import { LocaleProvider } from "../i18n/LocaleProvider";
+import { apiReportSink } from "../report/api-sink";
+import { fakeApi, sampleRequest } from "../test-support/fake-api";
+import { AgreementForm } from "./AgreementForm";
+import { Requests } from "./Requests";
+import { SignIn } from "./SignIn";
+import { TakeFlow } from "./TakeFlow";
+
+function wrap(api: ReturnType<typeof fakeApi>, node: ReactNode) {
+  return render(
+    <LocaleProvider storage={null} browserLanguages={["en"]}>
+      <ApiProvider client={api.client}>{node}</ApiProvider>
+    </LocaleProvider>,
+  );
+}
+
+const user = { id: "u1", email: "alice@example.test" };
+const supported = { ok: true, mimeType: "audio/webm;codecs=opus" } as const;
+
+beforeEach(() => window.localStorage.clear());
+afterEach(cleanup);
+
+describe("SignIn", () => {
+  const route = "POST /auth/sign-in/magic-link";
+
+  it("asks for a link and gives the same answer for any address", async () => {
+    const api = fakeApi({ [route]: { data: { status: true } } });
+    wrap(api, <SignIn />);
+    fireEvent.change(screen.getByLabelText("Email address"), {
+      target: { value: " Alice@Example.test " },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Email me a link" }));
+    await screen.findByText(/If this address has been invited/);
+    const body = JSON.parse(api.calls[0]!.init.body as string);
+    expect(body).toEqual({ email: "Alice@Example.test", callbackURL: "/" });
+  });
+
+  it("says when there were too many tries, and when it failed", async () => {
+    const limited = fakeApi({ [route]: { status: 429 } });
+    wrap(limited, <SignIn />);
+    fireEvent.change(screen.getByLabelText("Email address"), {
+      target: { value: "a@example.test" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Email me a link" }));
+    await screen.findByText(/Too many tries/);
+    cleanup();
+    const down = fakeApi({ [route]: { status: 0 } });
+    wrap(down, <SignIn />);
+    fireEvent.change(screen.getByLabelText("Email address"), {
+      target: { value: "a@example.test" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Email me a link" }));
+    await screen.findByText(/could not be requested/);
+  });
+});
+
+describe("App session", () => {
+  it("shows sign-in, and no report button, when signed out", async () => {
+    const api = fakeApi({ "GET /auth/get-session": { data: null } });
+    wrap(api, <App support={supported} />);
+    await screen.findByTestId("sign-in");
+    expect(
+      screen.queryByRole("button", { name: /Report a problem/ }),
+    ).toBeNull();
+  });
+
+  it("shows the lists when signed in, and signs out", async () => {
+    const api = fakeApi({
+      "GET /auth/get-session": { data: { user } },
+      "GET /requests?view=mine": { data: [] },
+      "GET /requests?view=available": { data: [sampleRequest] },
+      "POST /auth/sign-out": { data: { success: true } },
+    });
+    wrap(api, <App support={supported} />);
+    await screen.findByText("Namo tassa bhagavato");
+    expect(
+      screen.getByRole("button", { name: /Report a problem/ }),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    await screen.findByTestId("sign-in");
+    expect(api.calls.some((c) => c.path === "/auth/sign-out")).toBe(true);
+  });
+
+  it("stays signed in and says so when the server did not confirm the sign-out", async () => {
+    const api = fakeApi({
+      "GET /auth/get-session": { data: { user } },
+      "GET /requests?view=mine": { data: [] },
+      "GET /requests?view=available": { data: [] },
+      "POST /auth/sign-out": { status: 0 },
+    });
+    wrap(api, <App support={supported} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Sign out" }));
+    await screen.findByText(/Could not sign out/);
+    expect(screen.queryByTestId("sign-in")).toBeNull();
+  });
+
+  it("shows the Chrome page instead of the app in an unsupported browser", async () => {
+    const api = fakeApi({ "GET /auth/get-session": { data: null } });
+    wrap(api, <App support={{ ok: false, reason: "no-media-recorder" }} />);
+    await screen.findByTestId("unsupported");
+    expect(screen.queryByTestId("sign-in")).toBeNull();
+  });
+});
+
+describe("Requests", () => {
+  const lists = (extra = {}) => ({
+    "GET /requests?view=mine": { data: [] },
+    "GET /requests?view=available": { data: [sampleRequest] },
+    ...extra,
+  });
+
+  it("claims a request and reloads the lists", async () => {
+    const api = fakeApi(lists({ "POST /requests/r1/claim": { status: 201 } }));
+    wrap(api, <Requests onOpen={() => {}} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Claim" }));
+    await waitFor(() =>
+      expect(
+        api.calls.filter((c) => c.path === "/requests?view=mine"),
+      ).toHaveLength(2),
+    );
+    expect(screen.queryByText(/could not be claimed/)).toBeNull();
+  });
+
+  it("explains a lost claim race and refreshes", async () => {
+    const api = fakeApi(
+      lists({
+        "POST /requests/r1/claim": { status: 409, data: { error: "full" } },
+      }),
+    );
+    wrap(api, <Requests onOpen={() => {}} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Claim" }));
+    await screen.findByText(/could not be claimed/);
+  });
+
+  it("opens one of my requests to record", async () => {
+    const onOpen = vi.fn();
+    const mine = { ...sampleRequest, mine: true };
+    const api = fakeApi({
+      "GET /requests?view=mine": { data: [mine] },
+      "GET /requests?view=available": { data: [] },
+    });
+    wrap(api, <Requests onOpen={onOpen} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Record" }));
+    expect(onOpen).toHaveBeenCalledWith(mine);
+  });
+
+  it("tells the contributor when the lists cannot be loaded", async () => {
+    wrap(fakeApi({}), <Requests onOpen={() => {}} />);
+    await screen.findByText(/could not be loaded/);
+  });
+
+  it("tags each written form with its language and script", async () => {
+    const api = fakeApi(lists());
+    wrap(api, <Requests onOpen={() => {}} />);
+    const form = await screen.findByText("Namo tassa bhagavato");
+    expect(form.getAttribute("lang")).toBe("pi-Latn");
+  });
+});
+
+describe("AgreementForm", () => {
+  const accept = "POST /agreement/accept";
+
+  function open(api: ReturnType<typeof fakeApi>, over = {}) {
+    const props = { onAccepted: vi.fn(), onChanged: vi.fn(), ...over };
+    wrap(api, <AgreementForm agreementVersion="v1" {...props} />);
+    return props;
+  }
+
+  it("needs the age confirmation, and starts with every optional use unticked", async () => {
+    const api = fakeApi({ [accept]: { status: 201 } });
+    const props = open(api);
+    const submit = screen.getByRole("button", { name: "Accept and continue" });
+    expect((submit as HTMLButtonElement).disabled).toBe(true);
+    for (const box of screen.getAllByRole("checkbox")) {
+      expect((box as HTMLInputElement).checked).toBe(false);
+    }
+    fireEvent.click(screen.getByLabelText("I confirm that I am 18 or older."));
+    fireEvent.click(submit);
+    await waitFor(() => expect(props.onAccepted).toHaveBeenCalled());
+    expect(JSON.parse(api.calls[0]!.init.body as string)).toEqual({
+      agreementVersion: "v1",
+      ageConfirmed: true,
+      credit: "anonymous",
+      optional: {
+        modelTraining: false,
+        voiceSynthesis: false,
+        datasetRelease: false,
+      },
+    });
+  });
+
+  it("sends only the optional uses the person ticked, and the display name when chosen", async () => {
+    const api = fakeApi({ [accept]: { status: 201 } });
+    open(api);
+    fireEvent.click(screen.getByLabelText("I confirm that I am 18 or older."));
+    fireEvent.click(screen.getByLabelText("With a display name"));
+    const submit = screen.getByRole("button", { name: "Accept and continue" });
+    expect((submit as HTMLButtonElement).disabled).toBe(true); // name still empty
+    fireEvent.change(screen.getByLabelText("Display name"), {
+      target: { value: " Sayalay K " },
+    });
+    fireEvent.click(screen.getByLabelText(/train speech or language models/));
+    fireEvent.click(submit);
+    await waitFor(() => expect(api.calls).toHaveLength(1));
+    expect(JSON.parse(api.calls[0]!.init.body as string)).toMatchObject({
+      credit: "display-name",
+      displayName: "Sayalay K",
+      optional: {
+        modelTraining: true,
+        voiceSynthesis: false,
+        datasetRelease: false,
+      },
+    });
+  });
+
+  it("reloads when the agreement changed, and says so when saving failed", async () => {
+    const changed = fakeApi({ [accept]: { status: 409 } });
+    const props = open(changed);
+    fireEvent.click(screen.getByLabelText("I confirm that I am 18 or older."));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Accept and continue" }),
+    );
+    await waitFor(() => expect(props.onChanged).toHaveBeenCalled());
+    cleanup();
+    open(fakeApi({ [accept]: { status: 500 } }));
+    fireEvent.click(screen.getByLabelText("I confirm that I am 18 or older."));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Accept and continue" }),
+    );
+    await screen.findByText(/could not be saved|That could not be saved/);
+  });
+
+  it("marks the wording as a draft", () => {
+    open(fakeApi({}));
+    expect(screen.getByRole("note").textContent).toMatch(/not been reviewed/);
+  });
+});
+
+describe("TakeFlow", () => {
+  const flow = (api: ReturnType<typeof fakeApi>) =>
+    wrap(
+      api,
+      <TakeFlow
+        request={sampleRequest}
+        onDone={() => {}}
+        onReport={() => {}}
+      />,
+    );
+  const agreement = { agreement: { version: "v1", textKey: "k" } };
+
+  it("asks for the agreement first when it is not accepted", async () => {
+    flow(
+      fakeApi({
+        "GET /agreement": { data: { ...agreement, accepted: false } },
+      }),
+    );
+    await screen.findByTestId("agreement");
+    expect(screen.queryByTestId("recorder")).toBeNull();
+  });
+
+  it("goes straight to recording once accepted", async () => {
+    flow(
+      fakeApi({ "GET /agreement": { data: { ...agreement, accepted: true } } }),
+    );
+    await screen.findByTestId("recorder");
+    expect(screen.getByText("Namo tassa bhagavato")).toBeTruthy();
+  });
+
+  it("says so when no agreement is published", async () => {
+    flow(fakeApi({ "GET /agreement": { status: 404 } }));
+    await screen.findByText(/no agreement is published/);
+  });
+});
+
+describe("report sink", () => {
+  const report = {
+    kind: "problem" as const,
+    message: "x",
+    appVersion: "1",
+    browser: "Chrome 130",
+    sentAt: "2026-12-04T12:00:00Z",
+  };
+
+  it("posts the report to the API", async () => {
+    const api = fakeApi({
+      "POST /reports": { status: 201, data: { id: "1" } },
+    });
+    await apiReportSink(api.client).send(report);
+    expect(JSON.parse(api.calls[0]!.init.body as string)).toEqual(report);
+  });
+
+  it("throws when the API refuses, so the dialog reports a failure", async () => {
+    const api = fakeApi({ "POST /reports": { status: 401 } });
+    await expect(apiReportSink(api.client).send(report)).rejects.toThrow();
+  });
+});

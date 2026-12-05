@@ -8,6 +8,7 @@ import type {
   Take,
   Target,
 } from "./domain.js";
+import type { DevInbox } from "./mailer.js";
 
 /** Resolves the caller from the request (Better Auth in production, headers in tests and dev). */
 export interface AuthPort {
@@ -94,6 +95,8 @@ export interface Deps {
    * forgery protection for cookie sessions).
    */
   trustedOrigins?: string[];
+  /** Local development only: mounts /dev/inbox. Never set in a real deployment. */
+  devInbox?: DevInbox;
   /** Better Auth's request handler, mounted at /api/auth/*. */
   authHandler?: (request: Request) => Promise<Response>;
 }

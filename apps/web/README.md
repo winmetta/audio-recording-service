@@ -1,9 +1,11 @@
 # apps/web: recording web app
 
-Stage 3 of [docs/proposal.md](../../docs/proposal.md), first slice: the browser
-recorder core. A Vite, React and Tailwind single-page app for Chromium browsers.
-There is no server yet, so nothing is uploaded or stored: the contributor can
-record, listen, record again and send a report, and "Submit" is disabled.
+Stage 3 of [docs/proposal.md](../../docs/proposal.md): the browser recorder,
+connected to the local API ([apps/api](../api/README.md)). A Vite, React and
+Tailwind single-page app for Chromium browsers. A volunteer signs in with an
+emailed link, claims a request, accepts the agreement, records, listens and
+sends one take, and can send a report. Everything runs locally with in-memory
+data.
 
 ## Run
 
@@ -16,7 +18,25 @@ npm run test:browser # real Chromium with a synthetic microphone (Playwright)
 npm run build
 ```
 
-Stop the dev server before finishing (Ctrl-C in its terminal).
+To use the whole app locally, start the API with real sign-in, then the web
+app, each in its own terminal (from the repository root):
+
+```bash
+just dev-api-auth   # API with Better Auth; email goes to the dev inbox
+just dev-web        # the app at http://localhost:5173, open it in Chrome
+```
+
+Sign in with any email address (locally every address may sign in, as a
+contributor; `admin@example.test` is the first admin). Click the floating
+"Dev inbox" link at the bottom right (or open <http://localhost:5173/inbox>),
+read the email (a mail-client layout: the list on the left, the message on the right)
+and click the sign-in link, then claim the sample request. The page
+calls the API under `/api` on its own origin and Vite forwards it, so the
+session cookie stays same-site. Better Auth's routes are `/api/auth/*`; every
+other `/api/*` call drops the `/api` prefix. A production edge must apply the
+same two rules (see `vite.config.ts`).
+
+Stop the servers before finishing (Ctrl-C in each terminal).
 
 ## What is here
 
@@ -26,7 +46,11 @@ Stop the dev server before finishing (Ctrl-C in its terminal).
 | `src/recorder/recorder.ts` | The recording state machine: idle, requesting, ready, recording, recorded, error. No retries: a failure is an error state and the contributor records again. |
 | `src/recorder/mic-errors.ts` | Maps microphone failures to denied, no device, busy or other. |
 | `src/report/report.ts` | The "Report a problem or suggestion" message: kind, text, cause, app version, coarse browser and time. No audio, no account data. |
-| `src/ui/` | The recorder panel, the "open this in Chrome" page and the report dialog. |
+| `src/api/` | The one API client (swapped in tests), the session hook and response types. |
+| `src/dev/DevTools.tsx` | A floating strip on every page of the dev server: who is signed in (email and role, or "Signed out") and a "Dev inbox" link with the email count, so the sign-in page is one click from the email. Shown by the dev server only: not in the browser-test build and not in production. |
+| `src/dev/Inbox.tsx` | The dev inbox page at `/inbox`, laid out like a mail client: message list on the left, the open message (recipient, subject, body, clickable sign-in link) on the right. Development and test builds only; a production build drops it. |
+| `src/ui/` | Sign-in, the request lists with claim, the agreement form, the take flow (agreement, then recorder, then one upload), the recorder panel, the "open this in Chrome" page and the report dialog. |
+| `src/report/api-sink.ts` | Sends a report to the API; a failure is shown, never retried. |
 | `src/i18n/messages.ts` | Message keys and a locale registry. English only: Burmese strings wait for review by native readers. |
 | `src/i18n/locale.ts`, `LocaleProvider.tsx` | The language setting: starts from the saved choice, else the browser's language, else English; sets the page `lang`; remembers the choice on the device. |
 | `src/ui/LanguageSwitcher.tsx` | The language control in the header (also on the "open this in Chrome" page). It shows only when two or more languages are available. |
@@ -41,8 +65,8 @@ Stop the dev server before finishing (Ctrl-C in its terminal).
   "open this in Chrome" page.
 - A take shorter than 300 ms or longer than 30 s is handled: too short is
   rejected, and recording stops at the maximum.
-- Reports go to an in-memory sink until the API exists (`memoryReportSink` in
-  `src/App.tsx`).
+- Reports go to the API (`src/report/api-sink.ts`); a failure is shown and
+  never retried.
 - The browser tests build the app in `test` mode and serve it with `vite preview`.
   Chromium runs with `--use-fake-device-for-media-stream`, so the real
   `MediaRecorder` produces real WebM/Opus. The first test checks the file starts
@@ -59,8 +83,30 @@ Stop the dev server before finishing (Ctrl-C in its terminal).
   `messages` and `localeNames`, then check the font, line breaking and a 375 px
   layout. Saving the choice with the account comes with sign-in.
 
+- **Connected to the API.** Sign-in is the emailed one-time link and always
+  gives the same answer, invited or not. Who is signed in comes from the server's
+  session cookie; the page stores nothing. A take is one upload with an
+  idempotency key, so a double click cannot create two; a failed upload is
+  never retried and the contributor records again. If the agreement changes
+  before a take is sent, the API refuses it, the form comes back with a note,
+  and the contributor accepts and records again.
+- **The agreement text is a draft.** The form says so and shows no legal wording.
+  The three optional uses (model training, voice synthesis, dataset release)
+  start unticked.
+- **Reports need a sign-in** because the API records who sent them, so the
+  report link is hidden when signed out.
+
+## Tests
+
+Unit tests use a fake API. The browser tests stub the API at the network level
+so the real fetch, `MediaRecorder` and upload bytes run (they check the upload's
+headers and the WebM bytes). Neither proves the two sides agree: that was checked
+by hand against the running servers (sign in by link, claim, accept, record,
+send, report, sign out). An automated version is a follow-up.
+
 ## Not done yet
 
-Requests and targets from a server, claiming, upload and private storage,
-agreement acceptance, sign-in, the Burmese strings and font checks, and testing
-on Android and with real microphones and phones.
+Curator screens (create targets and requests, review), releasing a claim, a
+real email for sign-in links, a language and account setting saved with the
+account, an anonymous report path for people who cannot sign in, the Burmese
+strings and font checks, and testing on Android and with real phones.

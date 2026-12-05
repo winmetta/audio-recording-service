@@ -1,58 +1,93 @@
 import { useMemo, useState } from "react";
+import { useApi } from "./api/client";
+import { useSession } from "./api/session";
+import type { RequestView } from "./api/types";
 import { useLocale } from "./i18n/LocaleProvider";
-import type { Report, ReportSink } from "./report/report";
-import { browserEnv, checkSupport } from "./recorder/support";
+import { apiReportSink } from "./report/api-sink";
+import { browserEnv, checkSupport, type Support } from "./recorder/support";
 import { LanguageSwitcher } from "./ui/LanguageSwitcher";
-import { RecorderPanel } from "./ui/RecorderPanel";
 import { ReportDialog } from "./ui/ReportDialog";
+import { Requests } from "./ui/Requests";
+import { SignIn } from "./ui/SignIn";
+import { TakeFlow } from "./ui/TakeFlow";
 import { UnsupportedBrowser } from "./ui/UnsupportedBrowser";
 
-export const APP_VERSION = "0.0.0-recorder-core";
+export const APP_VERSION = "0.0.0-api-connected";
 
-/** Keeps reports in memory until the API exists. */
-export const memoryReportSink: ReportSink & { sent: Report[] } = {
-  sent: [],
-  async send(report) {
-    this.sent.push(report);
-  },
-};
+interface Props {
+  /** Tests pass a result; the app checks the real browser. */
+  support?: Support;
+}
 
-// Synthetic sample: a public-domain Pāḷi phrase, until requests come from the server.
-const SAMPLE_TARGET = "Namo tassa bhagavato";
-
-export function App() {
+export function App({ support: given }: Props = {}) {
   const { t } = useLocale();
-  const support = useMemo(() => checkSupport(browserEnv()), []);
-  const [report, setReport] = useState<{ errorCode?: string } | null>(null);
+  const api = useApi();
+  const { state, signOut } = useSession();
+  const support = useMemo(() => given ?? checkSupport(browserEnv()), [given]);
+  const sink = useMemo(() => apiReportSink(api), [api]);
+  const [signOutFailed, setSignOutFailed] = useState(false);
+  const [taking, setTaking] = useState<RequestView | null>(null);
+  const [report, setReport] = useState<{
+    errorCode?: string;
+    requestId?: string;
+  } | null>(null);
+
+  const signedIn = state.status === "in";
 
   return (
     <main className="mx-auto max-w-xl space-y-6 p-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">{t("app.title")}</h1>
-        <LanguageSwitcher />
+        <div className="flex items-center gap-4">
+          <LanguageSwitcher />
+          {state.status === "in" && (
+            <button
+              type="button"
+              className="text-action text-sm"
+              onClick={async () => {
+                setTaking(null);
+                setSignOutFailed(!(await signOut()));
+              }}
+            >
+              {t("signin.out")}
+            </button>
+          )}
+        </div>
       </header>
-      {support.ok ? (
-        <RecorderPanel
-          target={SAMPLE_TARGET}
-          onReport={(errorCode) => setReport({ errorCode })}
+      {signOutFailed && <p role="alert">{t("signin.out-failed")}</p>}
+      {!support.ok ? (
+        <UnsupportedBrowser reason={support.reason} />
+      ) : state.status === "loading" ? null : state.status === "out" ? (
+        <SignIn />
+      ) : taking ? (
+        <TakeFlow
+          request={taking}
+          onDone={() => setTaking(null)}
+          onReport={(errorCode, requestId) =>
+            setReport({ errorCode, requestId })
+          }
         />
       ) : (
-        <UnsupportedBrowser reason={support.reason} />
+        <Requests onOpen={setTaking} />
       )}
-      <p>
-        <button
-          type="button"
-          className="text-action"
-          onClick={() => setReport({})}
-        >
-          {t("report.open")}
-        </button>
-      </p>
+      {/* Reports need a signed-in user: the API attaches who sent it. */}
+      {signedIn && (
+        <p>
+          <button
+            type="button"
+            className="text-action"
+            onClick={() => setReport({})}
+          >
+            {t("report.open")}
+          </button>
+        </p>
+      )}
       {report && (
         <ReportDialog
-          sink={memoryReportSink}
+          sink={sink}
           appVersion={APP_VERSION}
           errorCode={report.errorCode}
+          requestId={report.requestId}
           onClose={() => setReport(null)}
         />
       )}
