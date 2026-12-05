@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
 import { useApi } from "./api/client";
 import { useSession } from "./api/session";
-import { isCurator, type RequestView } from "./api/types";
+import { areasOf, isCurator, type RequestView } from "./api/types";
 import { useLocale } from "./i18n/LocaleProvider";
 import { apiReportSink } from "./report/api-sink";
 import { browserEnv, checkSupport, type Support } from "./recorder/support";
+import { AdminArea } from "./admin/AdminArea";
 import { ManageArea } from "./manage/ManageArea";
 import { LanguageSwitcher } from "./ui/LanguageSwitcher";
 import { ReportDialog } from "./ui/ReportDialog";
@@ -27,7 +28,7 @@ export function App({ support: given }: Props = {}) {
   const support = useMemo(() => given ?? checkSupport(browserEnv()), [given]);
   const sink = useMemo(() => apiReportSink(api), [api]);
   const [signOutFailed, setSignOutFailed] = useState(false);
-  const [area, setArea] = useState<"record" | "manage">("record");
+  const [area, setArea] = useState<"record" | "manage" | "admin">("record");
   const [taking, setTaking] = useState<RequestView | null>(null);
   const [report, setReport] = useState<{
     errorCode?: string;
@@ -57,9 +58,9 @@ export function App({ support: given }: Props = {}) {
           )}
         </div>
       </header>
-      {state.status === "in" && isCurator(state.user) && (
+      {state.status === "in" && areasOf(state.user).length > 1 && (
         <nav className="flex gap-4" aria-label="Areas">
-          {(["record", "manage"] as const).map((name) => (
+          {areasOf(state.user).map((name) => (
             <button
               key={name}
               type="button"
@@ -70,7 +71,7 @@ export function App({ support: given }: Props = {}) {
                 setArea(name);
               }}
             >
-              {t(name === "record" ? "nav.record" : "nav.manage")}
+              {t(`nav.${name}`)}
             </button>
           ))}
         </nav>
@@ -80,6 +81,8 @@ export function App({ support: given }: Props = {}) {
         <UnsupportedBrowser reason={support.reason} />
       ) : state.status === "loading" ? null : state.status === "out" ? (
         <SignIn />
+      ) : area === "admin" && areasOf(state.user).includes("admin") ? (
+        <AdminArea />
       ) : area === "manage" && isCurator(state.user) ? (
         <ManageArea />
       ) : taking ? (

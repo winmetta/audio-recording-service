@@ -39,7 +39,9 @@ same two rules (see `vite.config.ts`).
 To try the curator screens, sign in as `curator@example.test` (the first
 curator, invited for 24 hours when `just dev-api` starts) and open
 "Manage requests" in the header. Any other address signs in as a contributor
-and sees no such link.
+and sees no such link. Sign in as `admin@example.test` (the first admin) for the
+"Admin" link: invitations, reports and the agreement version. An admin alone
+cannot open "Manage requests"; a person who is both curator and admin gets both.
 
 Stop the servers before finishing (Ctrl-C in each terminal). If a server was
 left running somewhere else and `just dev-api` says the port is in use,
@@ -57,6 +59,7 @@ left running somewhere else and `just dev-api` says the port is in use,
 | `src/dev/DevTools.tsx` | A floating strip on every page of the dev server: who is signed in (email and role, or "Signed out") and a "Dev inbox" link with the email count, so the sign-in page is one click from the email. Shown by the dev server only: not in the browser-test build and not in production. |
 | `src/dev/Inbox.tsx` | The dev inbox page at `/inbox`, laid out like a mail client: message list on the left, the open message (recipient, subject, body, clickable sign-in link) on the right. Development and test builds only; a production build drops it. |
 | `src/manage/` | The curator's "Manage requests" area: create a target (spoken language, one to three written forms, context), create a request for it, list every request with its claims, release a claim, and add a new instructions version (earlier versions stay visible). Shown only to curators; the API checks the role again on every call. |
+| `src/admin/` | The admin's "Admin" area: invite people by email and role and cancel a waiting invitation (nothing is emailed yet); open reports with the repeated problems (same person or request and cause) and "Mark as handled"; the current agreement version and publishing a new one, behind a confirmation because everyone must accept again. Shown only to admins; the API checks the role on every call. |
 | `src/ui/` | Sign-in, the request lists with claim, the agreement form, the take flow (agreement, then recorder, then one upload), the recorder panel, the "open this in Chrome" page and the report dialog. |
 | `src/report/api-sink.ts` | Sends a report to the API; a failure is shown, never retried. |
 | `src/i18n/messages.ts` | Message keys and a locale registry. English only: Burmese strings wait for review by native readers. |
@@ -115,7 +118,8 @@ send, report, sign out). An automated version is a follow-up.
 ## Not done yet
 
 Assigning contributors to a request (no user list yet), the review screens,
-the admin screens (invitations, reports, agreement), a real email for sign-in
+the agreement wording (the admin screen publishes a version and text key, not
+the text), emailing invitations, disabling an account, a real email for sign-in
 links, a language and account setting saved with the account, an anonymous
 report path for people who cannot sign in, the Burmese
 strings and font checks, and testing on Android and with real phones.
