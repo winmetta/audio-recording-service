@@ -7,8 +7,9 @@ can later play the published audio.
 **Status: proposal stage.** There is no application, no deployed service and no
 cloud resource yet. Read the plan in [docs/proposal.md](docs/proposal.md). The
 code so far is a local authentication spike in
-[spikes/auth-eval](spikes/auth-eval/README.md) and the browser recorder core in
-[apps/web](apps/web/README.md).
+[spikes/auth-eval](spikes/auth-eval/README.md) the browser recorder core in
+[apps/web](apps/web/README.md) and a local API in
+[apps/api](apps/api/README.md).
 
 This repository is public. Never commit secrets, volunteer data, recordings or
 real personal information; use synthetic data for tests and fixtures.
@@ -16,3 +17,15 @@ real personal information; use synthetic data for tests and fixtures.
 Part of the [winmetta](https://github.com/winmetta) organization. See the
 [winmetta-platform](https://github.com/winmetta/winmetta-platform) repository for
 the main site and its conventions.
+
+## Common tasks
+
+[`just`](https://just.systems) is installed by the org bootstrap
+(`mise use -g just` otherwise). Run `just` to list every recipe, for example:
+
+```bash
+just install    # npm ci in apps/api, apps/web and spikes/auth-eval
+just dev-web    # the recorder at http://localhost:5173 (open in Chrome)
+just dev-api    # the local API at http://127.0.0.1:8787 (dev auth)
+just check      # everything CI runs (needs Docker for the auth spike)
+```

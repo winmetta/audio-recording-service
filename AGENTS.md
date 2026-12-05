@@ -10,8 +10,9 @@ The proposed Win Metta audio recording service: invited volunteers record spoken
 Burmese and Pāḷi in a Chromium-browser web app, curators review the audio, and
 published recordings go into a shared catalog. The plan is
 [docs/proposal.md](docs/proposal.md), and it is the source of truth. The code so
-far is the local authentication spike in `spikes/auth-eval` and the browser
-recorder core in `apps/web` (synthetic data, no cloud, no server).
+far is the local authentication spike in `spikes/auth-eval` the browser
+recorder core in `apps/web` and a local API in `apps/api` (synthetic data, no
+cloud, in-memory data).
 
 ## Rules
 
@@ -28,3 +29,6 @@ recorder core in `apps/web` (synthetic data, no cloud, no server).
   repo `winmetta/winmetta-platform-private`, not here.
 - Update the status line and the dated decisions in `docs/proposal.md`
   whenever a decision changes.
+- Common tasks are recipes in the root `justfile` (`just` lists them). Keep a
+  recipe in step with its npm script and with `.github/workflows/ci.yml`, and
+  never add a recipe that changes cloud resources or live systems.

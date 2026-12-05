@@ -1,0 +1,112 @@
+# Task runner for audio-recording-service (https://just.systems; installed by the org bootstrap).
+# Run `just` with no arguments to list every recipe. Recipes wrap the npm scripts in apps/api,
+# apps/web and spikes/auth-eval and the checks CI runs; they run from the repo root whatever
+# directory you call them from.
+#
+# Deliberately NOT here: anything that changes cloud resources or live systems. Those need
+# explicit approval (see AGENTS.md).
+
+set quiet
+
+# Show this help (the default when you type `just`).
+[private]
+default:
+    echo "audio-recording-service: common tasks"
+    echo
+    echo "Usage: just <recipe> [args]      Example: just test web"
+    echo "       just --show <recipe>      Show what a recipe runs"
+    echo
+    just --list --unsorted --list-heading '' --list-prefix '  '
+
+# ---------------------------------------------------------------- Setup
+
+# Install locked dependencies for the API, the web app and the auth spike (npm ci). Safe to re-run.
+[group('setup')]
+install:
+    cd apps/api && npm ci
+    cd apps/web && npm ci
+    cd spikes/auth-eval && npm ci
+
+# ---------------------------------------------------------------- Develop
+
+# Start the web app at http://localhost:5173 (open it in Chrome). Stop it with Ctrl-C.
+[group('develop')]
+dev-web:
+    cd apps/web && npm run dev
+
+# Start the local API at http://127.0.0.1:8787 with header-based dev auth and in-memory data. Local machines only. Stop it with Ctrl-C.
+[group('develop')]
+dev-api:
+    cd apps/api && DEV_AUTH=1 npm run dev
+
+# Build the web app for production into apps/web/dist.
+[group('develop')]
+build:
+    cd apps/web && npm run build
+
+# ---------------------------------------------------------------- Quality
+
+# Type-check the API, the web app and the auth spike.
+[group('quality')]
+typecheck:
+    cd apps/api && npm run typecheck
+    cd apps/web && npm run typecheck
+    cd spikes/auth-eval && npm run typecheck
+
+# Run unit tests. Pass api, web or spike to run one project; with no argument runs api and web (the spike needs Docker: see `just spike-test`).
+[group('quality')]
+test project="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    case "{{ project }}" in
+      "")    (cd apps/api && npm test); (cd apps/web && npm test) ;;
+      api)   cd apps/api && npm test ;;
+      web)   cd apps/web && npm test ;;
+      spike) just spike-test ;;
+      *)     echo "Unknown project '{{ project }}': use api, web or spike." >&2; exit 2 ;;
+    esac
+
+# Run the browser tests in real Chromium with a synthetic microphone (builds the app first).
+[group('quality')]
+test-browser:
+    cd apps/web && npm run test:browser
+
+# Run the auth spike's tests against DynamoDB Local. Needs Docker (Colima); starts the container and always stops it again.
+[group('quality')]
+spike-test:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd spikes/auth-eval
+    npm run db:start
+    trap 'npm run db:stop >/dev/null 2>&1 || true' EXIT
+    for _ in $(seq 1 30); do
+      curl -s -o /dev/null http://127.0.0.1:8000 && break
+      sleep 1
+    done
+    npm test
+
+# Lint every Markdown file (markdownlint-cli2, rules in .markdownlint-cli2.jsonc).
+[group('quality')]
+lint:
+    markdownlint-cli2 "**/*.md"
+
+# Scan the working tree for secrets (gitleaks).
+[group('quality')]
+secrets:
+    gitleaks dir . --redact --no-banner
+
+# Everything CI runs, in order: lint, type-check, unit tests, spike tests, browser tests, secret scan. Needs Docker for the spike.
+[group('quality')]
+check: lint typecheck (test "api") (test "web") spike-test test-browser secrets
+
+# ---------------------------------------------------------------- Auth spike database
+
+# Start DynamoDB Local on 127.0.0.1:8000 for the auth spike (Docker). Stop it with `just db-stop`.
+[group('spike')]
+db-start:
+    cd spikes/auth-eval && npm run db:start
+
+# Stop DynamoDB Local.
+[group('spike')]
+db-stop:
+    cd spikes/auth-eval && npm run db:stop

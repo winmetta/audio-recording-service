@@ -2,7 +2,8 @@ name: CI
 
 # The job is called "checks" because the branch ruleset requires a status check
 # with that name. It lints the Markdown, type-checks and tests the auth spike
-# against DynamoDB Local, builds and tests the web app (including real Chromium),
+# against DynamoDB Local, type-checks and tests the API, builds and tests the web
+# app (including real Chromium),
 # and scans the whole git history for secrets.
 on:
   pull_request:
@@ -57,6 +58,12 @@ jobs:
       - name: Test the auth spike
         working-directory: spikes/auth-eval
         run: npm test
+      - name: Install, type-check and test the API
+        working-directory: apps/api
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
       - name: Install the web app's dependencies
         working-directory: apps/web
         run: npm ci

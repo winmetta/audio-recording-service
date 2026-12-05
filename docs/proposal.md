@@ -393,7 +393,9 @@ changes. No secrets or personal records belong in the public repository.
    computers and Android, the unsupported-browser page, the microphone
    permission flow, slow connections and failed uploads that ask the contributor
    to record again. The browser recorder core
-   is built in `apps/web`; requests, upload, storage and agreements are not.
+   is built in `apps/web` and a local API (requests, claiming, agreement
+   acceptance, upload, reports) in `apps/api`; real auth, database and object
+   storage are not.
 4. **Processing and decisions:** add normalization candidates, failed-take
    handling, the report form, curator feedback, one-approval publication with the
    self-approval setting, and quality unpublication. Test candidate switching,

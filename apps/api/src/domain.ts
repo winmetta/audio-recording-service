@@ -1,0 +1,109 @@
+export const roles = ["contributor", "curator", "admin"] as const;
+export type Role = (typeof roles)[number];
+
+/** Who is calling, as decided by the injected auth (never by the request body). */
+export interface Principal {
+  userId: string;
+  roles: Role[];
+}
+
+/** Curator includes contributor permissions (proposal §2). */
+export function hasRole(principal: Principal, role: Role): boolean {
+  if (principal.roles.includes(role)) return true;
+  return role === "contributor" && principal.roles.includes("curator");
+}
+
+export interface Target {
+  id: string;
+  spokenLanguage: string;
+  /** One or more written forms, each tagged with language and script. */
+  writtenForms: { text: string; language: string; script: string }[];
+  /** Intended pronunciation and context; changing it means a new target. */
+  context: string;
+  tradition?: string;
+  createdBy: string;
+  createdAt: string;
+}
+
+export interface RequestInstruction {
+  version: number;
+  text: string;
+  createdAt: string;
+}
+
+export interface RecordingRequest {
+  id: string;
+  targetId: string;
+  /** Instructions are versioned; older versions stay for history. */
+  instructions: RequestInstruction[];
+  desiredSpeakers: number;
+  /** Open to claim by any contributor. */
+  open: boolean;
+  /** Contributors a curator assigned directly. */
+  assignees: string[];
+  /** Contributors who claimed it (at most `desiredSpeakers`). */
+  claims: string[];
+  createdBy: string;
+  createdAt: string;
+}
+
+export type TakeSource = "recorder" | "file";
+
+export interface Take {
+  id: string;
+  requestId: string;
+  requestVersion: number;
+  userId: string;
+  source: TakeSource;
+  mimeType: string;
+  sizeBytes: number;
+  /** As measured by the recorder; the processing stage measures the file itself. */
+  clientDurationMs: number;
+  blobKey: string;
+  agreementVersion: string;
+  idempotencyKey: string;
+  status: "submitted";
+  createdAt: string;
+}
+
+export interface Agreement {
+  /** Version identifier recorded with every take. */
+  version: string;
+  /** Message key of the agreement text; the wording itself is pending counsel review. */
+  textKey: string;
+  publishedAt: string;
+}
+
+export type CreditPreference = "name" | "display-name" | "anonymous";
+
+export interface AgreementAcceptance {
+  userId: string;
+  agreementVersion: string;
+  acceptedAt: string;
+  ageConfirmed: true;
+  credit: CreditPreference;
+  displayName?: string;
+  /** Separate, unticked choices (proposal §7). Absent means "no". */
+  optional: {
+    modelTraining: boolean;
+    voiceSynthesis: boolean;
+    datasetRelease: boolean;
+  };
+}
+
+export type ReportKind = "problem" | "suggestion";
+
+export interface StoredReport {
+  id: string;
+  userId: string;
+  kind: ReportKind;
+  message: string;
+  errorCode?: string;
+  requestId?: string;
+  appVersion: string;
+  browser: string;
+  sentAt: string;
+  handled: boolean;
+  handledBy?: string;
+  handledAt?: string;
+}
