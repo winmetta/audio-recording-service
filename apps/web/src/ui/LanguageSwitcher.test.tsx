@@ -84,6 +84,29 @@ describe("language setting", () => {
     expect(screen.getByRole("button", { name: "[xx] Send" })).toBeTruthy();
   });
 
+  it("still renders when reading localStorage itself throws", () => {
+    const original = Object.getOwnPropertyDescriptor(window, "localStorage")!;
+    Object.defineProperty(window, "localStorage", {
+      configurable: true,
+      get() {
+        throw new DOMException("blocked", "SecurityError");
+      },
+    });
+    try {
+      render(
+        <LocaleProvider catalogs={two} names={{ en: "English", xx: "Second" }}>
+          <App />
+        </LocaleProvider>,
+      );
+      fireEvent.change(screen.getByLabelText("Language"), {
+        target: { value: "xx" },
+      });
+      expect(document.documentElement.lang).toBe("xx");
+    } finally {
+      Object.defineProperty(window, "localStorage", original);
+    }
+  });
+
   it("ignores a language that has no catalog", () => {
     renderApp();
     fireEvent.change(screen.getByLabelText("Language"), {

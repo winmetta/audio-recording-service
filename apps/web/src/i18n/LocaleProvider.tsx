@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import {
+  browserStorage,
   readStoredLocale,
   resolveLocale,
   writeStoredLocale,
@@ -30,7 +31,7 @@ interface Props {
   /** Tests pass extra catalogs; the app uses the reviewed ones. */
   catalogs?: Catalogs;
   names?: Record<string, string>;
-  storage?: Storage;
+  storage?: Storage | null;
   browserLanguages?: readonly string[];
 }
 
@@ -38,7 +39,7 @@ export function LocaleProvider({
   children,
   catalogs = messages,
   names = localeNames,
-  storage = window.localStorage,
+  storage = browserStorage(),
   browserLanguages = navigator.languages,
 }: Props) {
   const codes = useMemo(() => Object.keys(catalogs), [catalogs]);

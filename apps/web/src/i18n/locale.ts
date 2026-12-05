@@ -24,23 +24,32 @@ export function resolveLocale(
   return FALLBACK_LOCALE;
 }
 
+/** Reading the `localStorage` property itself throws when site data is blocked. */
+export function browserStorage(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
 /** Storage can be missing or throw (private mode, blocked cookies): never fail on it. */
 export function readStoredLocale(
-  storage: Pick<Storage, "getItem">,
+  storage: Pick<Storage, "getItem"> | null,
 ): string | null {
   try {
-    return storage.getItem(STORAGE_KEY);
+    return storage?.getItem(STORAGE_KEY) ?? null;
   } catch {
     return null;
   }
 }
 
 export function writeStoredLocale(
-  storage: Pick<Storage, "setItem">,
+  storage: Pick<Storage, "setItem"> | null,
   locale: string,
 ): void {
   try {
-    storage.setItem(STORAGE_KEY, locale);
+    storage?.setItem(STORAGE_KEY, locale);
   } catch {
     // The choice just won't be remembered on this device.
   }
