@@ -248,3 +248,37 @@ describe("take upload", () => {
     s.store.createTake = failing;
   });
 });
+
+describe("take upload size limit", () => {
+  it("stops a chunked upload with no Content-Length at the limit", async () => {
+    const s = await setup();
+    const { request } = await s.makeRequest();
+    await s.call(s.alice, "POST", `/requests/${request.id}/claim`);
+    await s.accept(s.alice);
+    // A stream body is sent without a Content-Length header.
+    const chunk = new Uint8Array(1024 * 1024);
+    chunk.set(WEBM);
+    let sent = 0;
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        if (sent++ < 8) controller.enqueue(chunk);
+        else controller.close();
+      },
+    });
+    const res = await s.app.request(`/requests/${request.id}/takes`, {
+      method: "POST",
+      headers: {
+        "x-user": "alice",
+        "x-roles": "contributor",
+        ...upload("chunked"),
+      },
+      body: stream,
+      // @ts-expect-error Node's fetch needs this for a streamed request body.
+      duplex: "half",
+    });
+    expect(res.status).toBe(413);
+    expect(s.blobs.keys()).toEqual([]);
+    // The server stopped reading at the limit instead of buffering all 8 MB.
+    expect(sent).toBeLessThan(8);
+  });
+});
