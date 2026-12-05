@@ -270,3 +270,43 @@ test("the dev inbox lists emails on the left and opens one on the right", async 
   await expect(pane.getByText("alice@example.test")).toBeVisible();
   await expect(pane.getByRole("link", { name: linkFor("aaa") })).toBeVisible();
 });
+
+test("a curator creates a target and a request, and sees the request listed", async ({
+  page,
+}) => {
+  const captured = await stubApi(page, { signedIn: true, role: "curator" });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Manage requests" }).click();
+  await expect(page.getByTestId("manage")).toBeVisible();
+  await expect(page.getByText("Create a target first.")).toBeVisible();
+
+  await page.getByLabel("Text", { exact: true }).fill("Namo tassa bhagavato");
+  await page.getByLabel("Pronunciation and context").fill("Opening line");
+  await page.getByRole("button", { name: "Create target" }).click();
+  await expect(page.getByTestId("request-form")).toBeVisible();
+  expect(captured.targets).toHaveLength(1);
+
+  await page
+    .getByTestId("request-form")
+    .getByRole("combobox")
+    .selectOption({ label: "Namo tassa bhagavato" });
+  await page
+    .getByLabel("Instructions for the contributor")
+    .fill("Say it once.");
+  await page.getByRole("button", { name: "Create request" }).click();
+
+  const card = page.getByTestId("managed-request");
+  await expect(card).toBeVisible();
+  await expect(card).toContainText("Namo tassa bhagavato");
+  await expect(card).toContainText("version 1: Say it once.");
+  await expect(card).toContainText("0 / 2 claimed");
+});
+
+test("a contributor sees no Manage area", async ({ page }) => {
+  await stubApi(page, { signedIn: true });
+  await page.goto("/");
+  await expect(page.getByTestId("requests")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Manage requests" }),
+  ).toHaveCount(0);
+});

@@ -42,7 +42,7 @@ dev-api:
 # Start the local API with real Better Auth sign-in (in-memory data) for use with `just dev-web`. Email goes to the dev inbox at http://localhost:5173/inbox instead of being sent; any email address may sign in (as a contributor) and the first admin is admin@example.test. Local machines only.
 [group('develop')]
 dev-api-auth:
-    cd apps/api && BETTER_AUTH_URL=http://localhost:5173 WEB_ORIGIN=http://localhost:5173 BETTER_AUTH_SECRET=local-dev-only-secret-local-dev-only-0001 BOOTSTRAP_ADMIN_EMAIL=admin@example.test npm run dev
+    cd apps/api && BETTER_AUTH_URL=http://localhost:5173 WEB_ORIGIN=http://localhost:5173 BETTER_AUTH_SECRET=local-dev-only-secret-local-dev-only-0001 BOOTSTRAP_ADMIN_EMAIL=admin@example.test BOOTSTRAP_CURATOR_EMAIL=curator@example.test npm run dev
 
 # Build the web app for production into apps/web/dist.
 [group('develop')]

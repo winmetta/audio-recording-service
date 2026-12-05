@@ -1,11 +1,11 @@
 import { serve } from "@hono/node-server";
 import { createApp } from "./app.js";
 import { betterAuthPort, createAuth, memoryAuthDatabase } from "./auth.js";
-import { normalizeEmail, roles, type Principal, type Role } from "./domain.js";
+import { roles, type Principal, type Role } from "./domain.js";
 import { createFsBlobStore } from "./fs-blob-store.js";
 import { createDevInbox } from "./mailer.js";
 import { createMemoryStore } from "./memory-store.js";
-import { seedSample } from "./seed.js";
+import { inviteFirst, seedSample } from "./seed.js";
 import type { AuthPort, Deps } from "./ports.js";
 
 /**
@@ -77,19 +77,12 @@ if (!devMode) {
       },
     },
   });
-  const first = process.env.BOOTSTRAP_ADMIN_EMAIL;
-  if (first) {
-    const created = new Date();
-    await store.putInvitation({
-      id: crypto.randomUUID(),
-      email: normalizeEmail(first),
-      role: "admin",
-      createdBy: "bootstrap",
-      createdAt: created.toISOString(),
-      expiresAt: new Date(
-        created.getTime() + 24 * 60 * 60 * 1000,
-      ).toISOString(),
-    });
+  const firsts: [string | undefined, Role][] = [
+    [process.env.BOOTSTRAP_ADMIN_EMAIL, "admin"],
+    [process.env.BOOTSTRAP_CURATOR_EMAIL, "curator"],
+  ];
+  for (const [email, role] of firsts) {
+    if (email) await inviteFirst(store, email, role, new Date());
   }
   deps = {
     ...deps,

@@ -1,3 +1,4 @@
+import { normalizeEmail, type Role } from "./domain.js";
 import type { Store } from "./ports.js";
 
 /**
@@ -26,5 +27,26 @@ export async function seedSample(store: Store, now: Date): Promise<void> {
     claims: [],
     createdBy: "seed",
     createdAt: at,
+  });
+}
+
+/**
+ * Invites the first person of a role for a local run (24 hours), so a developer
+ * has an admin and a curator to sign in as. The admin and the curator are
+ * separate roles: an admin alone has no editorial or audio access.
+ */
+export async function inviteFirst(
+  store: Store,
+  email: string,
+  role: Role,
+  now: Date,
+): Promise<void> {
+  await store.putInvitation({
+    id: crypto.randomUUID(),
+    email: normalizeEmail(email),
+    role,
+    createdBy: "bootstrap",
+    createdAt: now.toISOString(),
+    expiresAt: new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString(),
   });
 }

@@ -32,3 +32,27 @@ export interface AgreementState {
   agreement: { version: string; textKey: string };
   accepted: boolean;
 }
+
+/** What a curator sees of a request: who claimed it and the instruction history. */
+export interface ManagedRequestView extends RequestView {
+  instructionHistory: { version: number; text: string; createdAt: string }[];
+  assignees: string[];
+  claims: string[];
+}
+
+export interface TargetOption extends TargetView {
+  tradition?: string;
+}
+
+/** The roles on a signed-in user; the API stores them as one comma-separated string. */
+export function rolesOf(user: SessionUser): string[] {
+  return (user.role ?? "")
+    .split(",")
+    .map((r) => r.trim())
+    .filter(Boolean);
+}
+
+/** Curators manage targets and requests. An admin alone does not (proposal §2). */
+export function isCurator(user: SessionUser): boolean {
+  return rolesOf(user).includes("curator");
+}

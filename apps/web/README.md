@@ -36,6 +36,11 @@ session cookie stays same-site. Better Auth's routes are `/api/auth/*`; every
 other `/api/*` call drops the `/api` prefix. A production edge must apply the
 same two rules (see `vite.config.ts`).
 
+To try the curator screens, sign in as `curator@example.test` (the first
+curator, invited for 24 hours when `just dev-api-auth` starts) and open
+"Manage requests" in the header. Any other address signs in as a contributor
+and sees no such link.
+
 Stop the servers before finishing (Ctrl-C in each terminal).
 
 ## What is here
@@ -49,6 +54,7 @@ Stop the servers before finishing (Ctrl-C in each terminal).
 | `src/api/` | The one API client (swapped in tests), the session hook and response types. |
 | `src/dev/DevTools.tsx` | A floating strip on every page of the dev server: who is signed in (email and role, or "Signed out") and a "Dev inbox" link with the email count, so the sign-in page is one click from the email. Shown by the dev server only: not in the browser-test build and not in production. |
 | `src/dev/Inbox.tsx` | The dev inbox page at `/inbox`, laid out like a mail client: message list on the left, the open message (recipient, subject, body, clickable sign-in link) on the right. Development and test builds only; a production build drops it. |
+| `src/manage/` | The curator's "Manage requests" area: create a target (spoken language, one to three written forms, context), create a request for it, list every request with its claims, release a claim, and add a new instructions version (earlier versions stay visible). Shown only to curators; the API checks the role again on every call. |
 | `src/ui/` | Sign-in, the request lists with claim, the agreement form, the take flow (agreement, then recorder, then one upload), the recorder panel, the "open this in Chrome" page and the report dialog. |
 | `src/report/api-sink.ts` | Sends a report to the API; a failure is shown, never retried. |
 | `src/i18n/messages.ts` | Message keys and a locale registry. English only: Burmese strings wait for review by native readers. |
@@ -106,7 +112,8 @@ send, report, sign out). An automated version is a follow-up.
 
 ## Not done yet
 
-Curator screens (create targets and requests, review), releasing a claim, a
-real email for sign-in links, a language and account setting saved with the
-account, an anonymous report path for people who cannot sign in, the Burmese
+Assigning contributors to a request (no user list yet), the review screens,
+the admin screens (invitations, reports, agreement), a real email for sign-in
+links, a language and account setting saved with the account, an anonymous
+report path for people who cannot sign in, the Burmese
 strings and font checks, and testing on Android and with real phones.

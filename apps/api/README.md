@@ -30,7 +30,9 @@ The server needs one of two local modes and refuses to start without either:
   address may ask for a link and signs in as a contributor (`openSignIn`; set
   `OPEN_SIGN_IN=0` to try the real invitation rule, which also brings back the
   limit of 5 link requests per 5 minutes); the first admin is still
-  `admin@example.test`. Both local modes start with one synthetic sample request
+  `admin@example.test`, and `BOOTSTRAP_CURATOR_EMAIL` (`curator@example.test` in
+  `just dev-api-auth`) pre-invites the first curator the same way, for 24 hours.
+  Both local modes start with one synthetic sample request
   to claim (`src/seed.ts`).
 - **`DEV_AUTH=1`**: header auth for quick checks, described next.
 

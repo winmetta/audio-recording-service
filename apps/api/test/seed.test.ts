@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { seedSample } from "../src/seed.js";
+import { inviteFirst, seedSample } from "../src/seed.js";
 import { setup } from "./helpers.js";
 
 describe("local sample data", () => {
@@ -14,5 +14,22 @@ describe("local sample data", () => {
     expect(
       (await s.call(s.alice, "POST", "/requests/sample-request/claim")).status,
     ).toBe(201);
+  });
+});
+
+describe("first invitations for a local run", () => {
+  it("invites a curator and an admin as separate roles, with normalized emails", async () => {
+    const s = await setup();
+    const now = new Date("2026-12-04T12:00:00Z");
+    await inviteFirst(s.store, " Curator@Example.test ", "curator", now);
+    await inviteFirst(s.store, "admin@example.test", "admin", now);
+    const invitations = await s.store.listInvitations();
+    expect(
+      invitations.map((i) => [i.email, i.role, i.createdBy]).sort(),
+    ).toEqual([
+      ["admin@example.test", "admin", "bootstrap"],
+      ["curator@example.test", "curator", "bootstrap"],
+    ]);
+    expect(invitations[0]!.expiresAt).toBe("2026-12-05T12:00:00.000Z");
   });
 });
