@@ -1,8 +1,6 @@
 import { betterAuth, type BetterAuthOptions } from "better-auth";
 import { memoryAdapter } from "better-auth/adapters/memory";
-import { admin, magicLink } from "better-auth/plugins";
-import { adminAc, defaultStatements } from "better-auth/plugins/admin/access";
-import { createAccessControl } from "better-auth/plugins/access";
+import { magicLink } from "better-auth/plugins";
 import { normalizeEmail, roles, type Principal, type Role } from "./domain.js";
 import type { AuthPort, Store } from "./ports.js";
 
@@ -19,15 +17,6 @@ export interface AuthConfig {
   sendSignInLink: (email: string, url: string) => void | Promise<void>;
   now?: () => Date;
 }
-
-// The admin plugin only needs to know the roles exist. Who may approve, upload
-// and so on is decided by the application on every request (src/http.ts).
-const ac = createAccessControl(defaultStatements);
-const pluginRoles = {
-  admin: ac.newRole(adminAc.statements),
-  curator: ac.newRole({}),
-  contributor: ac.newRole({}),
-};
 
 /** A throwaway in-memory Better Auth database: sessions end when the process does. */
 export function memoryAuthDatabase(): BetterAuthOptions["database"] {
@@ -61,6 +50,20 @@ export function createAuth(config: AuthConfig) {
         "/magic-link/verify": { window: 60, max: 10 },
       },
     },
+    user: {
+      // The role is stored on the user but only the invitation hook below can
+      // set it: `input: false` keeps clients from sending or changing it. The
+      // admin plugin is deliberately not used, because its endpoints (set-role,
+      // impersonate-user) would let an admin skip the app's role rules.
+      additionalFields: {
+        role: {
+          type: "string",
+          required: false,
+          defaultValue: "contributor",
+          input: false,
+        },
+      },
+    },
     plugins: [
       magicLink({
         expiresIn: 300,
@@ -81,12 +84,6 @@ export function createAuth(config: AuthConfig) {
             ));
           if (known) await config.sendSignInLink(address, url);
         },
-      }),
-      admin({
-        ac,
-        roles: pluginRoles,
-        defaultRole: "contributor",
-        adminRoles: ["admin"],
       }),
     ],
     databaseHooks: {

@@ -122,6 +122,44 @@ describe("admin invitations", () => {
   });
 });
 
+describe("Better Auth endpoints that could bypass the role rules", () => {
+  it("has no admin-plugin endpoints, so an admin cannot change roles or impersonate", async () => {
+    const s = await setupAuth();
+    await s.invite("root@example.test", "admin");
+    const admin = await s.signIn("root@example.test");
+    expect(admin).toBeTruthy();
+    for (const path of [
+      "set-role",
+      "impersonate-user",
+      "ban-user",
+      "remove-user",
+    ]) {
+      const res = await s.as(admin, `/api/auth/admin/${path}`, {
+        method: "POST",
+        headers: json,
+        body: JSON.stringify({ userId: "x", role: "curator" }),
+      });
+      expect(res.status, path).toBe(404);
+    }
+  });
+
+  it("ignores a role sent by the user when updating their own profile", async () => {
+    const s = await setupAuth();
+    await s.invite("alice@example.test", "contributor");
+    const cookie = await s.signIn("alice@example.test");
+    await s.as(cookie, "/api/auth/update-user", {
+      method: "POST",
+      headers: json,
+      body: JSON.stringify({ name: "Alice", role: "admin" }),
+    });
+    expect((await s.as(cookie, "/invitations")).status).toBe(403);
+    const ctx = await s.auth.$context;
+    const found =
+      await ctx.internalAdapter.findUserByEmail("alice@example.test");
+    expect((found!.user as { role?: string }).role).toBe("contributor");
+  });
+});
+
 describe("cross-site and abuse protection", () => {
   it("refuses a state-changing request from another origin, even with a valid session", async () => {
     const s = await setupAuth();

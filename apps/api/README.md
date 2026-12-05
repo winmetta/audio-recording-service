@@ -90,8 +90,11 @@ the details, never the internals.
   a new one.
 - **No mail to strangers.** The link is sent only to an existing user or a valid
   invitation, so the sign-in form cannot be used to send mail to anyone.
-- **Roles are read from the stored user on every request**, so a role change or
-  a disabled account takes effect at the next request, not the next sign-in.
+- **Roles are read from the stored user on every request**, so a role change
+  takes effect at the next request, not the next sign-in. Only the invitation
+  can set a role: Better Auth's admin plugin is not used, since its endpoints
+  (set-role, impersonate-user) would let an admin skip these rules. Disabling an
+  account is not built yet and will be an app endpoint.
 - **Cross-site protection.** State-changing requests with an `Origin` header
   other than the web app's get 403 (Better Auth does the same for its own
   endpoints). Cookies are `HttpOnly`, `SameSite=Lax`, and `Secure` when the API
