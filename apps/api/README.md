@@ -24,14 +24,14 @@ The server needs one of two local modes and refuses to start without either:
   origin); the email goes to the **dev inbox** (`GET /dev/inbox`, local modes
   only; the web app shows it at `/inbox`) instead of being sent. Opening the
   link sets the session cookie. Sessions and users reset on restart.
-  `just dev-api-auth` runs this with a throwaway secret and `BETTER_AUTH_URL`
+  `just dev-api` runs this with a throwaway secret and `BETTER_AUTH_URL`
   set to the web app's address, so the link in the email opens through the web
   app's `/api` forwarding and the cookie lands on the web origin. Locally any
   address may ask for a link and signs in as a contributor (`openSignIn`; set
   `OPEN_SIGN_IN=0` to try the real invitation rule, which also brings back the
   limit of 5 link requests per 5 minutes); the first admin is still
   `admin@example.test`, and `BOOTSTRAP_CURATOR_EMAIL` (`curator@example.test` in
-  `just dev-api-auth`) pre-invites the first curator the same way, for 24 hours.
+  `just dev-api`) pre-invites the first curator the same way, for 24 hours.
   Both local modes start with one synthetic sample request
   to claim (`src/seed.ts`).
 - **`DEV_AUTH=1`**: header auth for quick checks, described next.

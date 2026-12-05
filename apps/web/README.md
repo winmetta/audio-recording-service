@@ -22,7 +22,7 @@ To use the whole app locally, start the API with real sign-in, then the web
 app, each in its own terminal (from the repository root):
 
 ```bash
-just dev-api-auth   # API with Better Auth; email goes to the dev inbox
+just dev-api   # API with Better Auth; email goes to the dev inbox
 just dev-web        # the app at http://localhost:5173, open it in Chrome
 ```
 
@@ -37,11 +37,13 @@ other `/api/*` call drops the `/api` prefix. A production edge must apply the
 same two rules (see `vite.config.ts`).
 
 To try the curator screens, sign in as `curator@example.test` (the first
-curator, invited for 24 hours when `just dev-api-auth` starts) and open
+curator, invited for 24 hours when `just dev-api` starts) and open
 "Manage requests" in the header. Any other address signs in as a contributor
 and sees no such link.
 
-Stop the servers before finishing (Ctrl-C in each terminal).
+Stop the servers before finishing (Ctrl-C in each terminal). If a server was
+left running somewhere else and `just dev-api` says the port is in use,
+`just stop` stops whatever listens on 5173 and 8787.
 
 ## What is here
 
@@ -77,9 +79,9 @@ Stop the servers before finishing (Ctrl-C in each terminal).
   Chromium runs with `--use-fake-device-for-media-stream`, so the real
   `MediaRecorder` produces real WebM/Opus. The first test checks the file starts
   with the WebM (EBML) magic number.
-- `@playwright/test` is pinned to 1.65.0, not the newest 1.65.2, to match the
-  Chromium build `winmetta-platform` already installs on a developer machine.
-  Update it together with that repository.
+- `@playwright/test` is pinned to an exact version (1.65.2, checked 2026-12-05)
+  that matches `winmetta-platform`, so both use the same Chromium build on a
+  developer machine. Update it together with that repository.
 
 - **Language setting.** Only a language with a complete catalog is ever offered,
   and the type checker rejects a catalog with a missing key, so a half-translated

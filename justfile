@@ -29,20 +29,44 @@ install:
 
 # ---------------------------------------------------------------- Develop
 
-# Start the web app at http://localhost:5173 (open it in Chrome); it forwards /api to the local API on 127.0.0.1:8787 (start `just dev-api-auth` first). Stop it with Ctrl-C.
+# Start the web app at http://localhost:5173 (open it in Chrome); it forwards /api to the local API on 127.0.0.1:8787 (start `just dev-api` first). Stop it with Ctrl-C.
 [group('develop')]
 dev-web:
     cd apps/web && npm run dev
 
-# Start the local API at http://127.0.0.1:8787 with header-based dev auth and in-memory data. Local machines only. Stop it with Ctrl-C.
+# Start the local API at http://127.0.0.1:8787 with header-based dev auth only (no sign-in, no dev inbox) and in-memory data, for curl and API checks. The web app cannot sign in against it: use `just dev-api` for that. Local machines only. Stop it with Ctrl-C.
 [group('develop')]
-dev-api:
+dev-api-no-auth:
     cd apps/api && DEV_AUTH=1 npm run dev
 
 # Start the local API with real Better Auth sign-in (in-memory data) for use with `just dev-web`. Email goes to the dev inbox at http://localhost:5173/inbox instead of being sent; any email address may sign in (as a contributor) and the first admin is admin@example.test. Local machines only.
 [group('develop')]
-dev-api-auth:
+dev-api:
     cd apps/api && BETTER_AUTH_URL=http://localhost:5173 WEB_ORIGIN=http://localhost:5173 BETTER_AUTH_SECRET=local-dev-only-secret-local-dev-only-0001 BOOTSTRAP_ADMIN_EMAIL=admin@example.test BOOTSTRAP_CURATOR_EMAIL=curator@example.test npm run dev
+
+# Stop the local dev servers: whatever is listening on the web port (5173) and the API port (8787), with the npm, tsx or vite wrapper that started it. Use it when `just dev-api` says the port is in use. Local machines only; it only signals processes, it changes nothing else.
+[group('develop')]
+stop:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    found=0
+    for port in 5173 8787; do
+      for pid in $(lsof -nP -tiTCP:"$port" -sTCP:LISTEN || true); do
+        found=1
+        # Also stop the npm/tsx/vite wrappers above the listener, or `tsx watch` stays behind.
+        targets="$pid"
+        parent=$(ps -o ppid= -p "$pid" | tr -d ' ')
+        while [ -n "$parent" ] && [ "$parent" -gt 1 ] \
+          && ps -o command= -p "$parent" | grep -Eq 'npm run dev|tsx|vite'; do
+          targets="$parent $targets"
+          parent=$(ps -o ppid= -p "$parent" | tr -d ' ')
+        done
+        echo "port $port: stopping $(ps -o command= -p "$pid" | cut -c1-60) (pid $pid)"
+        # shellcheck disable=SC2086
+        kill $targets 2>/dev/null || true
+      done
+    done
+    [ "$found" = 1 ] || echo "nothing is listening on 5173 or 8787"
 
 # Build the web app for production into apps/web/dist.
 [group('develop')]
