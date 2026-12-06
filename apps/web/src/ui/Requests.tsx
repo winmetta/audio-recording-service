@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useApi } from "../api/client";
 import type { RequestView } from "../api/types";
 import { useLocale } from "../i18n/LocaleProvider";
-import { Submissions } from "./Submissions";
+import { Submissions, useMyTakes } from "./Submissions";
 import { TargetText } from "./TargetText";
 
 interface Props {
@@ -16,6 +16,8 @@ export function Requests({ onOpen }: Props) {
   const [mine, setMine] = useState<RequestView[] | null>(null);
   const [available, setAvailable] = useState<RequestView[] | null>(null);
   const [error, setError] = useState<"load" | "claim" | null>(null);
+  const { takes, failed } = useMyTakes();
+  const sent = { requests: mine ?? [], onOpen, takes, failed };
 
   const load = useCallback(async () => {
     const [m, a] = await Promise.all([
@@ -57,7 +59,7 @@ export function Requests({ onOpen }: Props) {
           {t("home.claim-failed")}
         </p>
       )}
-      <Submissions requests={mine} onOpen={onOpen} />
+      <Submissions {...sent} part="attention" />
       <section className="space-y-3">
         <h2 className="text-xl font-bold">{t("home.mine")}</h2>
         {mine.length === 0 && <p>{t("home.none-mine")}</p>}
@@ -92,6 +94,7 @@ export function Requests({ onOpen }: Props) {
           ))}
         </div>
       </section>
+      <Submissions {...sent} part="history" />
     </div>
   );
 }

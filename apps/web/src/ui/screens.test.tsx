@@ -269,6 +269,45 @@ describe("Requests", () => {
     expect(onOpen).toHaveBeenCalledWith(mine);
   });
 
+  it("shows a sent-back recording first, then my requests, the open ones and what I sent", async () => {
+    const mine = { ...sampleRequest, mine: true };
+    const api = fakeApi({
+      "GET /requests?view=mine": { data: [mine] },
+      "GET /requests?view=available": {
+        data: [{ ...sampleRequest, id: "r2" }],
+      },
+      "GET /takes/mine": {
+        data: [
+          {
+            id: "t1",
+            requestId: "r1",
+            status: "needs-retake",
+            createdAt: "2026-12-05T10:00:00.000Z",
+            decision: { at: "x", note: "Closer." },
+          },
+          {
+            id: "t2",
+            requestId: "r9",
+            status: "approved",
+            createdAt: "2026-12-04T10:00:00.000Z",
+            decision: { at: "x" },
+          },
+        ],
+      },
+    });
+    wrap(api, <Requests onOpen={() => {}} />);
+    await screen.findByTestId("attention");
+    const headings = screen
+      .getAllByRole("heading", { level: 2 })
+      .map((h) => h.textContent);
+    expect(headings).toEqual([
+      "Needs your attention",
+      "Your recordings",
+      "Available to record",
+      "Recordings you sent",
+    ]);
+  });
+
   it("tells the contributor when the lists cannot be loaded", async () => {
     wrap(fakeApi({}), <Requests onOpen={() => {}} />);
     await screen.findByText(/could not be loaded/);
