@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -12,6 +13,7 @@ import { App } from "../App";
 import { ApiProvider } from "../api/client";
 import { LocaleProvider } from "../i18n/LocaleProvider";
 import { apiReportSink } from "../report/api-sink";
+import { navigate } from "../route";
 import { fakeApi, sampleRequest } from "../test-support/fake-api";
 import { AgreementForm } from "./AgreementForm";
 import { Requests } from "./Requests";
@@ -266,6 +268,30 @@ describe("App session", () => {
       wrap(as("contributor"), <App support={supported} />);
       await screen.findByTestId("recorder");
       expect(window.location.pathname).toBe("/record/new/r1");
+    });
+
+    it("switches to the other request when only the address id changes", async () => {
+      const second = {
+        ...sampleRequest,
+        id: "r2",
+        target: {
+          ...sampleRequest.target!,
+          writtenForms: [
+            { text: "Second phrase", language: "pi", script: "Latn" },
+          ],
+        },
+      };
+      at("/record/new/r1");
+      wrap(
+        as("contributor", {
+          "GET /requests?view=mine": { data: [sampleRequest, second] },
+        }),
+        <App support={supported} />,
+      );
+      await screen.findByText("Namo tassa bhagavato");
+      act(() => navigate({ name: "record-new", requestId: "r2" }));
+      await screen.findByText("Second phrase");
+      expect(screen.queryByText("Namo tassa bhagavato")).toBeNull();
     });
 
     it("sends a request that is not the person's back to the list", async () => {

@@ -128,6 +128,7 @@ export function App({ support: given }: Props = {}) {
             <ReviewArea />
           ) : route.name === "record-new" ? (
             <RecordNew
+              key={route.requestId}
               requestId={route.requestId}
               opened={opened}
               onReport={(errorCode, requestId) =>
