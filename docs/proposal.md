@@ -249,9 +249,12 @@ each take. Drafting principles:
   Metta may publish my recordings for the public under Creative Commons BY-NC
   4.0" (anyone may copy and use them for non-commercial purposes, with credit to
   Win Metta). The agreement says plainly that public audio can be copied and
-  cannot be recalled from copies already made. Only recordings with that choice
-  go in the public catalog (§9); the licence is recorded with each one. CC BY is
-  the alternative if broader reuse is wanted.
+  cannot be recalled from copies already made. Every recording stays in
+  private storage (§10). Public release is not part of the pilot: it may happen
+  later as a batch release of only the recordings with that choice, once there is
+  enough data to be worth releasing (§9). The choice is stored with each take
+  when it is sent (a consent snapshot), and any use of a recording first checks
+  that exact choice. CC BY is the alternative if broader reuse is wanted.
 * **Survives account closure.** The licence does not end when the volunteer
   closes their account, stops volunteering, or withdraws consent for future
   recordings. Removal is handled as described below, not automatically.
@@ -331,10 +334,18 @@ OpenSLR's open license and source copies cannot be revoked by Win Metta.
 
 ## 9. Public catalog and consumer contract
 
-Expose published audio only, without sign-in. "Published" means approved
+**Deferred; not part of the pilot.** Decided 2026-12-06. All recordings stay in
+private S3 and Win Metta's own apps read them through signed, authorized access.
+There is no public bucket, CDN or public catalog in the pilot. If Win Metta later
+decides to release audio to the public, once there is enough data, it does so as
+a batch: export only approved recordings whose consent snapshot has public
+release ticked (§7), with their licence and credit, to a separate location.
+Nothing already private is made public in place. The rest of this section
+describes the contract such a release, or a consumer API, would need. Expose
+published audio only, without sign-in. "Published" means approved
 recordings whose volunteer ticked public release (§7); other approved
-recordings are used only by Win Metta's own apps and partners, never in this
-public catalog. Support discovery by spoken
+recordings are used only by Win Metta's own apps and partners, never in a
+public release. Support discovery by spoken
 language and written text, returning potentially multiple targets with context,
 tradition, IDs and public recordings. Also support retrieval by stable target ID.
 Recordings have separate IDs; the API returns public attribution and license
@@ -354,9 +365,10 @@ support those guarantees. Do not claim to recall copies already downloaded.
 
 Candidate architecture (a web app for Chromium browsers, §4): static web
 frontend behind a CDN; API Gateway and Lambda for private API and Better Auth;
-DynamoDB for identity/session and application metadata; private S3 originals and
-candidates; SQS and a separate FFmpeg Lambda for processing; separate published
-media/catalog storage and CDN delivery; and a transactional email service. Use
+DynamoDB for identity/session and application metadata; private S3 for all originals,
+candidates and approved recordings (no public bucket or CDN in the pilot; a later
+public release is a batch export, §9); SQS and a separate FFmpeg Lambda for
+processing; and a transactional email service. Use
 same-origin routing where practical. Enforce server-side authorization and
 invitation checks, safe sessions, secure cookies, CSRF/origin protections,
 restricted IAM, encryption and secret management.
@@ -408,7 +420,8 @@ changes. No secrets or personal records belong in the public repository.
    self-approval setting, and quality unpublication. Test candidate switching,
    duplicate queue messages, worker failures, removal races, the report flow and
    playback quality with qualified speakers.
-5. **Catalog and import:** add public lookup by text/language and stable ID,
+5. **Catalog and import (deferred; public parts only if a public release is
+   decided, §9):** add public lookup by text/language and stable ID,
    provenance and attribution; import a small reviewed SLR80 sample using a
    script. Test caches, unpublication and consumer behavior on unavailable
    recordings before any live integration.

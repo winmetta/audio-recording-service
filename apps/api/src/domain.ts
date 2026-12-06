@@ -61,6 +61,12 @@ export interface Take {
   clientDurationMs: number;
   blobKey: string;
   agreementVersion: string;
+  /**
+   * The volunteer's choices as they stood when this take was sent, copied from
+   * their acceptance. Later changes to their choices apply to later takes only.
+   * Private: never in an API view.
+   */
+  consent: ConsentSnapshot;
   idempotencyKey: string;
   status: TakeStatus;
   /** Set once a curator has decided. */
@@ -107,6 +113,15 @@ export interface AgreementAcceptance {
     /** Public release under CC BY-NC 4.0; without it the audio is not public. */
     publicRelease: boolean;
   };
+}
+
+/** The parts of an acceptance a take keeps (proposal §7). */
+export interface ConsentSnapshot {
+  agreementVersion: string;
+  acceptedAt: string;
+  credit: CreditPreference;
+  displayName?: string;
+  optional: AgreementAcceptance["optional"];
 }
 
 export type ReportKind = "problem" | "suggestion";

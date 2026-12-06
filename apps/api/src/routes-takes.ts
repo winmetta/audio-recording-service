@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { hasRole, type Take, type TakeSource } from "./domain.js";
+import { snapshotOf } from "./consent.js";
 import { type Env } from "./http.js";
 
 export const MAX_TAKE_BYTES = 5 * 1024 * 1024;
@@ -43,7 +44,11 @@ takeRoutes.post(
 
     const agreement = await store.getCurrentAgreement();
     if (!agreement) return c.json({ error: "no-agreement" }, 409);
-    if (!(await store.getAcceptance(principal.userId, agreement.version))) {
+    const acceptance = await store.getAcceptance(
+      principal.userId,
+      agreement.version,
+    );
+    if (!acceptance) {
       return c.json(
         { error: "agreement-not-accepted", current: agreement.version },
         403,
@@ -96,6 +101,7 @@ takeRoutes.post(
       clientDurationMs,
       blobKey: `takes/${principal.userId}/${id}.webm`,
       agreementVersion: agreement.version,
+      consent: snapshotOf(acceptance),
       idempotencyKey,
       status: "submitted",
       createdAt: now().toISOString(),
@@ -119,9 +125,14 @@ takeRoutes.post(
   },
 );
 
-/** Never exposes the blob key or other people's data. */
+/** Never exposes the blob key, the consent snapshot or other people's data. */
 export function publicTake(take: Take) {
-  const { blobKey: _blobKey, idempotencyKey: _key, ...rest } = take;
+  const {
+    blobKey: _blobKey,
+    idempotencyKey: _key,
+    consent: _consent,
+    ...rest
+  } = take;
   return rest;
 }
 
