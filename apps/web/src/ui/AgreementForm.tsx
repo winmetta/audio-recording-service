@@ -80,20 +80,27 @@ export function AgreementForm({
         />
         {t("agreement.age")}
       </label>
-      <fieldset className="space-y-1">
-        <legend className="font-semibold">{t("agreement.credit")}</legend>
-        {(["anonymous", "name", "display-name"] as const).map((value) => (
-          <label key={value} className="flex items-center gap-2">
-            <input
-              type="radio"
-              name="credit"
-              checked={credit === value}
-              onChange={() => setCredit(value)}
-            />
-            {t(`agreement.credit.${value}`)}
-          </label>
-        ))}
-      </fieldset>
+      <div role="group" aria-labelledby="credit-label" className="space-y-1">
+        <p id="credit-label" className="font-semibold">
+          {t("agreement.credit")}
+        </p>
+        <div className="choice-group choice-group-stacked">
+          {(["anonymous", "name", "display-name"] as const).map((value) => (
+            <button
+              key={value}
+              type="button"
+              className="choice"
+              aria-pressed={credit === value}
+              onClick={() => setCredit(value)}
+            >
+              <span aria-hidden="true" className="choice-mark">
+                {credit === value ? "✓" : ""}
+              </span>
+              {t(`agreement.credit.${value}`)}
+            </button>
+          ))}
+        </div>
+      </div>
       {needsName && (
         <label className="block">
           <span className="font-semibold">{t("agreement.display-name")}</span>

@@ -299,6 +299,12 @@ describe("AgreementForm", () => {
     for (const box of screen.getAllByRole("checkbox")) {
       expect((box as HTMLInputElement).checked).toBe(false);
     }
+    expect(document.querySelector('input[type="radio"]')).toBeNull();
+    expect(
+      screen
+        .getByRole("button", { name: "Anonymously" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
     fireEvent.click(screen.getByLabelText("I confirm that I am 18 or older."));
     fireEvent.click(submit);
     await waitFor(() => expect(props.onAccepted).toHaveBeenCalled());
@@ -318,7 +324,14 @@ describe("AgreementForm", () => {
     const api = fakeApi({ [accept]: { status: 201 } });
     open(api);
     fireEvent.click(screen.getByLabelText("I confirm that I am 18 or older."));
-    fireEvent.click(screen.getByLabelText("With a display name"));
+    const credit = screen.getByRole("button", { name: "With a display name" });
+    fireEvent.click(credit);
+    expect(credit.getAttribute("aria-pressed")).toBe("true");
+    expect(
+      screen
+        .getByRole("button", { name: "Anonymously" })
+        .getAttribute("aria-pressed"),
+    ).toBe("false");
     const submit = screen.getByRole("button", { name: "Accept and continue" });
     expect((submit as HTMLButtonElement).disabled).toBe(true); // name still empty
     fireEvent.change(screen.getByLabelText("Display name"), {
