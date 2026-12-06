@@ -27,7 +27,7 @@ export function SignIn() {
       <p>{t("signin.intro")}</p>
       {status === "sent" ? (
         // The same answer whether or not the address was invited.
-        <p role="status" className="rounded bg-sky p-3">
+        <p role="status" className="notice notice-ok">
           {t("signin.sent")}
         </p>
       ) : (
@@ -38,13 +38,21 @@ export function SignIn() {
               type="email"
               required
               autoComplete="email"
-              className="mt-1 w-full rounded border p-2"
+              className="field mt-1"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
             />
           </label>
-          {status === "too-many" && <p role="alert">{t("signin.too-many")}</p>}
-          {status === "failed" && <p role="alert">{t("signin.failed")}</p>}
+          {status === "too-many" && (
+            <p role="alert" className="notice notice-error">
+              {t("signin.too-many")}
+            </p>
+          )}
+          {status === "failed" && (
+            <p role="alert" className="notice notice-error">
+              {t("signin.failed")}
+            </p>
+          )}
           <button
             type="submit"
             className="btn btn-primary"

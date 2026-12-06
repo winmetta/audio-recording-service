@@ -59,7 +59,7 @@ export function TargetForm({ onCreated }: { onCreated: () => void }) {
       <label className="block">
         <span className="font-semibold">{t("manage.spoken")}</span>
         <select
-          className="mt-1 block rounded border p-2"
+          className="field mt-1"
           value={spoken}
           onChange={(e) => setSpoken(e.target.value as Form["language"])}
         >
@@ -71,7 +71,10 @@ export function TargetForm({ onCreated }: { onCreated: () => void }) {
         </select>
       </label>
       {forms.map((form, index) => (
-        <fieldset key={index} className="space-y-2 rounded border p-3">
+        <fieldset
+          key={index}
+          className="space-y-2 rounded-xl border border-stone p-3"
+        >
           <legend className="px-1 font-semibold">
             {t("manage.written-form")} {index + 1}
           </legend>
@@ -79,7 +82,7 @@ export function TargetForm({ onCreated }: { onCreated: () => void }) {
             <span>{t("manage.form-text")}</span>
             <input
               required
-              className="mt-1 w-full rounded border p-2"
+              className="field mt-1"
               value={form.text}
               maxLength={500}
               onChange={(e) => change(index, { text: e.target.value })}
@@ -89,7 +92,7 @@ export function TargetForm({ onCreated }: { onCreated: () => void }) {
             <label>
               <span className="block">{t("manage.form-language")}</span>
               <select
-                className="rounded border p-2"
+                className="field w-auto"
                 value={form.language}
                 onChange={(e) =>
                   change(index, {
@@ -107,7 +110,7 @@ export function TargetForm({ onCreated }: { onCreated: () => void }) {
             <label>
               <span className="block">{t("manage.form-script")}</span>
               <select
-                className="rounded border p-2"
+                className="field w-auto"
                 value={form.script}
                 onChange={(e) =>
                   change(index, { script: e.target.value as Form["script"] })
@@ -145,7 +148,7 @@ export function TargetForm({ onCreated }: { onCreated: () => void }) {
         <span className="font-semibold">{t("manage.context")}</span>
         <textarea
           required
-          className="mt-1 w-full rounded border p-2"
+          className="field mt-1"
           value={context}
           maxLength={1000}
           onChange={(e) => setContext(e.target.value)}
@@ -154,13 +157,17 @@ export function TargetForm({ onCreated }: { onCreated: () => void }) {
       <label className="block">
         <span className="font-semibold">{t("manage.tradition")}</span>
         <input
-          className="mt-1 w-full rounded border p-2"
+          className="field mt-1"
           value={tradition}
           maxLength={100}
           onChange={(e) => setTradition(e.target.value)}
         />
       </label>
-      {status === "failed" && <p role="alert">{t("manage.save-failed")}</p>}
+      {status === "failed" && (
+        <p role="alert" className="notice notice-error">
+          {t("manage.save-failed")}
+        </p>
+      )}
       <button
         type="submit"
         className="btn btn-primary"

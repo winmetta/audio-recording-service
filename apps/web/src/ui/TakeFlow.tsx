@@ -54,7 +54,7 @@ export function TakeFlow({ request, onDone, onReport }: Props) {
   if (sent) {
     return (
       <div className="space-y-4" data-testid="take-sent">
-        <p role="status" className="rounded bg-sky p-3">
+        <p role="status" className="notice notice-ok">
           {t("take.thanks")}
         </p>
         {back}
@@ -65,7 +65,7 @@ export function TakeFlow({ request, onDone, onReport }: Props) {
   if (agreement === "none" || agreement === "failed") {
     return (
       <div className="space-y-4">
-        <p role="alert">
+        <p role="alert" className="notice notice-error">
           {t(agreement === "none" ? "agreement.none" : "home.load-failed")}
         </p>
         {back}
@@ -76,7 +76,7 @@ export function TakeFlow({ request, onDone, onReport }: Props) {
     return (
       <div className="space-y-4">
         {changed && (
-          <p role="alert">
+          <p role="alert" className="notice notice-error">
             {t(
               changed === "take"
                 ? "agreement.changed-take"

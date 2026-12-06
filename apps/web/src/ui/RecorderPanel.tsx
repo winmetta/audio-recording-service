@@ -47,13 +47,13 @@ export function RecorderPanel({ target, onReport, onSubmit }: Props) {
       data-state={state.status}
       {...attrs}
     >
-      <div className="rounded-lg bg-sky p-6">
+      <div className="target-panel">
         <p className="text-sm text-muted">{t("recorder.target")}</p>
         <div className="mt-1">{target}</div>
       </div>
 
       {state.status === "error" && (
-        <p role="alert" className="rounded bg-sand p-3">
+        <p role="alert" className="notice notice-error">
           {t(errorMessage(state.error))}{" "}
           <button
             type="button"
@@ -70,7 +70,7 @@ export function RecorderPanel({ target, onReport, onSubmit }: Props) {
         state.status === "recording" ||
         state.status === "recorded") &&
         state.processingStillOn.length > 0 && (
-          <p className="rounded bg-sand p-3 text-sm">
+          <p className="notice notice-warn text-sm">
             {t("recorder.processingWarning")}
           </p>
         )}
@@ -100,7 +100,7 @@ export function RecorderPanel({ target, onReport, onSubmit }: Props) {
         {state.status === "error" && state.error !== "too-short" && (
           <button
             type="button"
-            className="btn"
+            className="btn btn-outline"
             onClick={() => void recorder.open()}
           >
             {t("recorder.allowMic")}
@@ -128,7 +128,7 @@ export function RecorderPanel({ target, onReport, onSubmit }: Props) {
           <>
             <button
               type="button"
-              className="btn"
+              className="btn btn-outline"
               disabled={sending}
               onClick={() => {
                 setSendError(null);
@@ -164,7 +164,7 @@ export function RecorderPanel({ target, onReport, onSubmit }: Props) {
           <audio controls src={state.url} className="w-full" />
           {sending && <p role="status">{t("take.sending")}</p>}
           {sendError && (
-            <p role="alert" className="rounded bg-sand p-3">
+            <p role="alert" className="notice notice-error">
               {t(sendError)}{" "}
               <button
                 type="button"

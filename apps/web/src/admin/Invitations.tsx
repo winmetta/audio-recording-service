@@ -44,7 +44,7 @@ export function Invitations() {
         onFailed={(f) => setFailed(f ? "save" : null)}
       />
       {failed && (
-        <p role="alert">
+        <p role="alert" className="notice notice-error">
           {t(failed === "load" ? "admin.load-failed" : "admin.save-failed")}
         </p>
       )}
@@ -104,7 +104,7 @@ function InviteForm({
         <input
           type="email"
           required
-          className="mt-1 block rounded border p-2"
+          className="field mt-1"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
         />
@@ -112,7 +112,7 @@ function InviteForm({
       <label className="block">
         <span className="font-semibold">{t("admin.invite-role")}</span>
         <select
-          className="mt-1 block rounded border p-2"
+          className="field mt-1"
           value={role}
           onChange={(e) => setRole(e.target.value as typeof role)}
         >
@@ -129,7 +129,7 @@ function InviteForm({
           type="number"
           min={1}
           max={30}
-          className="mt-1 block w-20 rounded border p-2"
+          className="field mt-1 w-20"
           value={days}
           onChange={(e) => setDays(Number(e.target.value))}
         />

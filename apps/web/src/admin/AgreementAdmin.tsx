@@ -69,7 +69,7 @@ export function AgreementAdmin() {
           <input
             required
             maxLength={40}
-            className="mt-1 block rounded border p-2"
+            className="field mt-1"
             value={version}
             onChange={(e) => setVersion(e.target.value)}
           />
@@ -79,7 +79,7 @@ export function AgreementAdmin() {
           <input
             required
             maxLength={100}
-            className="mt-1 block rounded border p-2"
+            className="field mt-1"
             value={textKey}
             onChange={(e) => setTextKey(e.target.value)}
           />
@@ -93,9 +93,13 @@ export function AgreementAdmin() {
           />
           {t("admin.agreement-confirm")}
         </label>
-        {sameVersion && <p role="alert">{t("admin.agreement-same-version")}</p>}
+        {sameVersion && (
+          <p role="alert" className="notice notice-error">
+            {t("admin.agreement-same-version")}
+          </p>
+        )}
         {failed && (
-          <p role="alert">
+          <p role="alert" className="notice notice-error">
             {t(failed === "load" ? "admin.load-failed" : "admin.save-failed")}
           </p>
         )}

@@ -41,7 +41,10 @@ export function App({ support: given }: Props = {}) {
   return (
     <main className="mx-auto max-w-xl space-y-6 p-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">{t("app.title")}</h1>
+        <div className="flex items-center gap-3">
+          <img src="/logo.svg" alt="" width="44" height="44" />
+          <h1 className="text-2xl font-bold">{t("app.title")}</h1>
+        </div>
         <div className="flex items-center gap-4">
           <LanguageSwitcher />
           {state.status === "in" && (
@@ -60,13 +63,13 @@ export function App({ support: given }: Props = {}) {
         </div>
       </header>
       {state.status === "in" && areasOf(state.user).length > 1 && (
-        <nav className="flex gap-4" aria-label="Areas">
+        <nav className="nav-tabs" aria-label="Areas">
           {areasOf(state.user).map((name) => (
             <button
               key={name}
               type="button"
               aria-current={area === name ? "page" : undefined}
-              className={area === name ? "btn btn-primary" : "btn"}
+              className="nav-tab"
               onClick={() => {
                 setTaking(null);
                 setArea(name);
@@ -77,7 +80,11 @@ export function App({ support: given }: Props = {}) {
           ))}
         </nav>
       )}
-      {signOutFailed && <p role="alert">{t("signin.out-failed")}</p>}
+      {signOutFailed && (
+        <p role="alert" className="notice notice-error">
+          {t("signin.out-failed")}
+        </p>
+      )}
       {!support.ok ? (
         <UnsupportedBrowser reason={support.reason} />
       ) : state.status === "loading" ? null : state.status === "out" ? (

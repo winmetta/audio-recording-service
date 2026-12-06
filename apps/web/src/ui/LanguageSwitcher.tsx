@@ -11,7 +11,7 @@ export function LanguageSwitcher() {
     <label className="inline-flex items-center gap-2 text-sm">
       <span>{t("language.label")}</span>
       <select
-        className="rounded border px-2 py-1"
+        className="field w-auto"
         value={locale}
         onChange={(event) => setLocale(event.target.value)}
       >

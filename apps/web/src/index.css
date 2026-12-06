@@ -1,30 +1,148 @@
 @import "tailwindcss";
 
-/* Win Metta brand colours (winmetta-platform design guide). */
+/*
+ * Win Metta design tokens, taken from the platform design guide
+ * (winmetta-platform/docs/design-guide.md). The first block is the brand kit
+ * palette; the second is derived where the palette has no accessible
+ * equivalent. See docs/design-guidelines.md.
+ */
+:root {
+  color-scheme: light;
+  --brand: #356a82; /* links, primary buttons: 4.7:1+ on white, sand and sky */
+  --brand-strong: #264f63;
+  --text-muted: #55595a; /* 6.5:1 on white */
+  --success: #2e6f40; /* 6:1 on white */
+  --danger: #b3261e; /* 6.5:1 on white */
+  --border-strong: #7f8381; /* 3.8:1 on white: input borders */
+  --radius: 1rem;
+  --shadow:
+    0 1px 2px rgb(18 18 16 / 0.05), 0 6px 20px -8px rgb(18 18 16 / 0.12);
+}
+
 @theme {
   --color-ink: #121210;
   --color-paper: #ffffff;
   --color-sand: #ede7df;
   --color-sky: #d9e8f1;
   --color-sky-strong: #bdd2dc;
-  --color-muted: #55575a;
+  --color-stone: #cdcecc;
+  --color-muted: var(--text-muted);
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --font-sans: system-ui, "Noto Sans Myanmar", sans-serif;
 }
 
-body {
-  background: var(--color-paper);
-  color: var(--color-ink);
-  font-family: system-ui, sans-serif;
+@layer base {
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    line-height: 1.7;
+    -webkit-text-size-adjust: 100%;
+  }
+  :lang(my) {
+    line-height: 2;
+  }
+  :focus-visible {
+    outline: 3px solid var(--brand);
+    outline-offset: 3px;
+    border-radius: 0.5rem;
+  }
+  ::selection {
+    background: var(--color-sky-strong);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      transition: none !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
 
-.btn {
-  @apply rounded-full border border-ink px-5 py-2 text-base font-semibold;
-}
-.btn-primary {
-  @apply bg-ink text-paper;
-}
-.btn:disabled {
-  @apply cursor-not-allowed opacity-50;
-}
-.text-action {
-  @apply font-semibold text-ink hover:underline;
+@layer components {
+  /* Buttons: the one main action is .btn-primary (filled); other actions are
+     .btn-outline; a destructive action is .btn-danger. */
+  .btn {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full px-6 py-2 font-semibold transition hover:-translate-y-px active:translate-y-0 disabled:pointer-events-none disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply bg-brand text-paper shadow-sm hover:bg-brand-strong;
+  }
+  .btn-outline {
+    @apply border border-brand bg-paper text-brand hover:bg-sky hover:text-brand-strong;
+  }
+  .btn-danger {
+    @apply border-2 bg-paper;
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+  .btn-danger:hover {
+    background: var(--danger);
+    @apply text-paper;
+  }
+
+  /* A small action on the page: words in the link colour, no frame. A real
+     <button> underneath. */
+  .text-action {
+    @apply inline-flex min-h-11 cursor-pointer items-center gap-1 border-0 bg-transparent p-0 font-semibold text-brand transition-colors hover:text-brand-strong hover:underline;
+    text-underline-offset: 0.2em;
+  }
+
+  /* Navigation between areas: tabs, not buttons. */
+  .nav-tabs {
+    @apply flex flex-wrap gap-1 border-b border-stone;
+  }
+  .nav-tab {
+    @apply -mb-px inline-flex min-h-11 cursor-pointer items-center border-b-4 border-transparent bg-transparent px-4 font-semibold text-muted transition-colors hover:text-ink;
+  }
+  .nav-tab[aria-current="page"] {
+    @apply border-brand text-ink;
+  }
+
+  /* Cards group one request, one take or one submission. */
+  .card {
+    @apply space-y-3 rounded-2xl border border-stone bg-paper p-5;
+    box-shadow: var(--shadow);
+  }
+  /* The text being recorded: the content of the app, so it stands out. */
+  .target-panel {
+    @apply space-y-1 rounded-2xl border-s-4 border-brand bg-sky p-6;
+  }
+
+  /* Form fields: a visible label above, a 3:1 border, 44 px tall. */
+  .field {
+    @apply block min-h-11 w-full rounded-lg border bg-paper p-2;
+    border-color: var(--border-strong);
+  }
+
+  /* Notices: a bar on the start side and words, so colour is not the only
+     signal. Errors are role="alert"; confirmations role="status". */
+  .notice {
+    @apply rounded-xl border-s-4 p-4;
+  }
+  .notice-error {
+    @apply bg-paper font-semibold;
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+  .notice-ok {
+    @apply bg-sky;
+    border-color: var(--success);
+  }
+  .notice-warn {
+    @apply bg-sand;
+    border-color: var(--border-strong);
+  }
+
+  /* Read-only status: plain text with a symbol, never a pill (a pill reads as
+     a button). */
+  .status {
+    @apply inline-flex items-baseline gap-2 font-semibold;
+  }
+  .status-ok {
+    color: var(--success);
+  }
+  .status-todo {
+    color: var(--brand-strong);
+  }
 }

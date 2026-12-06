@@ -25,7 +25,12 @@ export function Submissions({ requests, onOpen }: Props) {
     })();
   }, [api]);
 
-  if (failed) return <p role="alert">{t("home.submissions-failed")}</p>;
+  if (failed)
+    return (
+      <p role="alert" className="notice notice-error">
+        {t("home.submissions-failed")}
+      </p>
+    );
   if (!takes || takes.length === 0) return null;
 
   const newest = [...takes].sort((a, b) =>
@@ -68,15 +73,19 @@ function Submission({
   const status =
     sentBack && !latest ? "home.status-replaced" : `home.status-${take.status}`;
   return (
-    <article
-      data-testid="submission"
-      className="space-y-2 rounded-lg bg-sand p-4"
-    >
+    <article data-testid="submission" className="card">
       {request && <TargetText target={request.target} />}
       <p className="text-sm text-muted">
         {t("home.sent-on")} {new Date(take.createdAt).toLocaleDateString()}
       </p>
-      <p className="font-semibold">{t(status as "home.status-approved")}</p>
+      <p
+        className={`status ${take.status === "approved" ? "status-ok" : "status-todo"}`}
+      >
+        <span aria-hidden="true">
+          {take.status === "approved" ? "✓" : sentBack ? "↻" : "…"}
+        </span>
+        {t(status as "home.status-approved")}
+      </p>
       {sentBack && latest && take.decision?.note && (
         <p>
           <span className="font-semibold">{t("home.curator-note")}:</span>{" "}

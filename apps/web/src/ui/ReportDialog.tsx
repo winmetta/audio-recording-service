@@ -61,7 +61,7 @@ export function ReportDialog({
         {status === "sent" ? (
           <>
             <p role="status">{t("report.thanks")}</p>
-            <button type="button" className="btn" onClick={onClose}>
+            <button type="button" className="btn btn-outline" onClick={onClose}>
               OK
             </button>
           </>
@@ -88,14 +88,18 @@ export function ReportDialog({
             <label className="block">
               <span className="font-semibold">{t("report.message")}</span>
               <textarea
-                className="mt-1 w-full rounded border p-2"
+                className="field mt-1"
                 rows={4}
                 maxLength={2000}
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
               />
             </label>
-            {status === "failed" && <p role="alert">{t("report.failed")}</p>}
+            {status === "failed" && (
+              <p role="alert" className="notice notice-error">
+                {t("report.failed")}
+              </p>
+            )}
             <div className="flex gap-3">
               <button
                 type="submit"
@@ -104,7 +108,11 @@ export function ReportDialog({
               >
                 {t("report.send")}
               </button>
-              <button type="button" className="btn" onClick={onClose}>
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={onClose}
+              >
                 {t("report.cancel")}
               </button>
             </div>
