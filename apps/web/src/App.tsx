@@ -1,12 +1,13 @@
 import { useMemo, useState } from "react";
 import { useApi } from "./api/client";
 import { useSession } from "./api/session";
-import { areasOf, isCurator, type RequestView } from "./api/types";
+import { areasOf, isCurator, type Area, type RequestView } from "./api/types";
 import { useLocale } from "./i18n/LocaleProvider";
 import { apiReportSink } from "./report/api-sink";
 import { browserEnv, checkSupport, type Support } from "./recorder/support";
 import { AdminArea } from "./admin/AdminArea";
 import { ManageArea } from "./manage/ManageArea";
+import { ReviewArea } from "./review/ReviewArea";
 import { LanguageSwitcher } from "./ui/LanguageSwitcher";
 import { ReportDialog } from "./ui/ReportDialog";
 import { Requests } from "./ui/Requests";
@@ -28,7 +29,7 @@ export function App({ support: given }: Props = {}) {
   const support = useMemo(() => given ?? checkSupport(browserEnv()), [given]);
   const sink = useMemo(() => apiReportSink(api), [api]);
   const [signOutFailed, setSignOutFailed] = useState(false);
-  const [area, setArea] = useState<"record" | "manage" | "admin">("record");
+  const [area, setArea] = useState<Area>("record");
   const [taking, setTaking] = useState<RequestView | null>(null);
   const [report, setReport] = useState<{
     errorCode?: string;
@@ -85,6 +86,8 @@ export function App({ support: given }: Props = {}) {
         <AdminArea />
       ) : area === "manage" && isCurator(state.user) ? (
         <ManageArea />
+      ) : area === "review" && isCurator(state.user) ? (
+        <ReviewArea />
       ) : taking ? (
         <TakeFlow
           request={taking}

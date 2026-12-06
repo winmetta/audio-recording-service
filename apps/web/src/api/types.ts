@@ -62,10 +62,12 @@ export function isAdmin(user: SessionUser): boolean {
 }
 
 /** The pages a signed-in user may open: everyone records, curators and admins have more. */
-export function areasOf(user: SessionUser): ("record" | "manage" | "admin")[] {
+export type Area = "record" | "manage" | "review" | "admin";
+
+export function areasOf(user: SessionUser): Area[] {
   return [
     "record",
-    ...(isCurator(user) ? (["manage"] as const) : []),
+    ...(isCurator(user) ? (["manage", "review"] as const) : []),
     ...(isAdmin(user) ? (["admin"] as const) : []),
   ];
 }
@@ -104,4 +106,17 @@ export interface AgreementInfo {
   version: string;
   textKey: string;
   publishedAt?: string;
+}
+
+/** A submitted take as a curator sees it. The audio itself is a separate, curator-only request. */
+export interface TakeView {
+  id: string;
+  requestId: string;
+  requestVersion: number;
+  userId: string;
+  source: "recorder" | "file";
+  sizeBytes: number;
+  clientDurationMs: number;
+  status: "submitted" | "approved" | "needs-retake";
+  createdAt: string;
 }
