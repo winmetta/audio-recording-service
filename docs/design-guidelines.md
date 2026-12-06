@@ -28,7 +28,8 @@ the code disagree, fix whichever is wrong in the same change.
 5. **Low cost, low maintenance.** Native controls, Tailwind utilities and a few
    shared classes. No component library.
 6. **Privacy by default.** Screens never show more of a person than the task
-   needs (a curator sees a contributor as a short id, not an email).
+   needs (a curator sees a contributor's user name and id, never their full name
+   or email).
 
 ## 2. Colour
 
@@ -273,11 +274,12 @@ Every screen that waits has four visible states, each tested:
   context and tradition), then a request with instructions and a desired number
   of takes. Show who has claimed it.
 - **Review:** one take at a time. Show the audio first, then the details
-  (contributor id, date, length, source), then the decision.
+  (contributor user name and id, date, length, source), then the decision.
 - Approve is one click. Asking for another take **requires** a note, which the
   contributor sees. **Gap:** decide whether Approve needs an undo or a
   confirmation, since it publishes toward the catalog.
-- A curator sees a short contributor id, never an email.
+- A curator identifies a contributor by user id plus user name, never by full
+  name or email. Those stay with admins.
 
 ### Admin (administers)
 
