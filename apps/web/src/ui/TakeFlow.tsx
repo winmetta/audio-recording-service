@@ -22,6 +22,15 @@ export function TakeFlow({ request, onDone, onReport }: Props) {
   >(null);
   const [sent, setSent] = useState(false);
   const [changed, setChanged] = useState<"form" | "take" | null>(null);
+  const [unsent, setUnsent] = useState(false);
+
+  // Closing or reloading the tab with an unsent take loses it: ask first.
+  useEffect(() => {
+    if (!unsent) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [unsent]);
 
   const load = useCallback(async () => {
     const res = await api.request<AgreementState>("/agreement");
@@ -46,7 +55,14 @@ export function TakeFlow({ request, onDone, onReport }: Props) {
   }
 
   const back = (
-    <button type="button" className="text-action" onClick={onDone}>
+    <button
+      type="button"
+      className="text-action"
+      onClick={() => {
+        if (unsent && !window.confirm(t("take.leave"))) return;
+        onDone();
+      }}
+    >
       {t("home.back")}
     </button>
   );
@@ -104,6 +120,7 @@ export function TakeFlow({ request, onDone, onReport }: Props) {
       <RecorderPanel
         target={<TargetText target={request.target} />}
         onReport={(code) => onReport(code, request.id)}
+        onUnsent={setUnsent}
         onSubmit={send}
       />
       {back}
