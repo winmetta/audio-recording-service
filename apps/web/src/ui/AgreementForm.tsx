@@ -66,52 +66,56 @@ export function AgreementForm({
     <form
       onSubmit={submit}
       data-testid="agreement"
-      className="space-y-5 rounded-lg bg-sand p-6"
+      className="card space-y-5 md:grid md:grid-cols-2 md:gap-x-8 md:gap-y-5 md:space-y-0"
     >
-      <h2 className="text-xl font-bold">{t("agreement.title")}</h2>
-      <p role="note" className="font-semibold">
+      <h2 className="text-xl font-bold md:col-span-2">
+        {t("agreement.title")}
+      </h2>
+      <p role="note" className="font-semibold md:col-span-2">
         {t("agreement.draft")}
       </p>
-      <label className="flex items-center gap-2">
-        <input
-          type="checkbox"
-          checked={age}
-          onChange={(event) => setAge(event.target.checked)}
-        />
-        {t("agreement.age")}
-      </label>
-      <div role="group" aria-labelledby="credit-label" className="space-y-1">
-        <p id="credit-label" className="font-semibold">
-          {t("agreement.credit")}
-        </p>
-        <div className="choice-group choice-group-stacked">
-          {(["anonymous", "name", "display-name"] as const).map((value) => (
-            <button
-              key={value}
-              type="button"
-              className="choice"
-              aria-pressed={credit === value}
-              onClick={() => setCredit(value)}
-            >
-              <span aria-hidden="true" className="choice-mark">
-                {credit === value ? "✓" : ""}
-              </span>
-              {t(`agreement.credit.${value}`)}
-            </button>
-          ))}
-        </div>
-      </div>
-      {needsName && (
-        <label className="block">
-          <span className="font-semibold">{t("agreement.display-name")}</span>
+      <div className="space-y-5">
+        <label className="flex items-center gap-2">
           <input
-            className="field mt-1"
-            value={displayName}
-            maxLength={80}
-            onChange={(event) => setDisplayName(event.target.value)}
+            type="checkbox"
+            checked={age}
+            onChange={(event) => setAge(event.target.checked)}
           />
+          {t("agreement.age")}
         </label>
-      )}
+        <div role="group" aria-labelledby="credit-label" className="space-y-1">
+          <p id="credit-label" className="font-semibold">
+            {t("agreement.credit")}
+          </p>
+          <div className="choice-group choice-group-stacked">
+            {(["anonymous", "name", "display-name"] as const).map((value) => (
+              <button
+                key={value}
+                type="button"
+                className="choice"
+                aria-pressed={credit === value}
+                onClick={() => setCredit(value)}
+              >
+                <span aria-hidden="true" className="choice-mark">
+                  {credit === value ? "✓" : ""}
+                </span>
+                {t(`agreement.credit.${value}`)}
+              </button>
+            ))}
+          </div>
+        </div>
+        {needsName && (
+          <label className="block">
+            <span className="font-semibold">{t("agreement.display-name")}</span>
+            <input
+              className="field mt-1"
+              value={displayName}
+              maxLength={80}
+              onChange={(event) => setDisplayName(event.target.value)}
+            />
+          </label>
+        )}
+      </div>
       <fieldset className="space-y-1">
         <legend className="font-semibold">{t("agreement.optional")}</legend>
         {choices.map(([field, key]) => (
@@ -128,18 +132,20 @@ export function AgreementForm({
           </label>
         ))}
       </fieldset>
-      {status === "failed" && (
-        <p role="alert" className="notice notice-error">
-          {t("agreement.failed")}
-        </p>
-      )}
-      <button
-        type="submit"
-        className="btn btn-primary"
-        disabled={!ready || status === "sending"}
-      >
-        {t("agreement.accept")}
-      </button>
+      <div className="space-y-5 md:col-span-2">
+        {status === "failed" && (
+          <p role="alert" className="notice notice-error">
+            {t("agreement.failed")}
+          </p>
+        )}
+        <button
+          type="submit"
+          className="btn btn-primary"
+          disabled={!ready || status === "sending"}
+        >
+          {t("agreement.accept")}
+        </button>
+      </div>
     </form>
   );
 }

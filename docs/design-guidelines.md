@@ -92,8 +92,10 @@ Rules:
 
 - The page frame is `.frame` (`mx-auto max-w-xl`, 576 px) with `p-6` and
   `space-y-6` between its children. `.frame-wide` (60rem, 960 px) is used for
-  every signed-in list screen; the recorder and the agreement keep the 576 px
-  reading column. Cards in a list use `.card-grid`: one column on a phone, two
+  every signed-in screen, the recorder and the agreement included (changed
+  2026-12-06); only the sign-in card keeps the 576 px column. A screen lays
+  itself out for the width it gets: cards use `.card-grid` (one column on a
+  phone, two from 768 px), and the recorder and the agreement use two columns
   from 768 px.
 - Inside a screen, use `space-y-4` between sections and `space-y-3` or
   `space-y-2` inside a card or form. A row of items is `flex flex-wrap` with
@@ -372,7 +374,10 @@ borrow the platform look. Done in `apps/web/src/index.css` and the components:
 - **Fields:** `.field` with a visible 3:1 border and a 44 px minimum height.
 - **Reduced motion** is honoured.
 - **Icons:** `ui/icons.tsx` holds the outline icons (24 px grid, 2 px stroke,
-  round ends, decorative); footer links use them before their words.
+  round ends, decorative); the footer's report link uses one before its words.
+  The app.winmetta.org link sits on the start side with the Win Metta logo
+  (`public/winmetta-logo.png`, copied from `winmetta-platform`), the report link
+  on the end side.
 - **Choices:** `.choice-group` and `.choice` joined buttons replace radio
   buttons (report popup); `.choice-group-stacked` is the vertical form for long
   labels (agreement credit); see §6.

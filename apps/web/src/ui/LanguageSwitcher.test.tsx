@@ -58,7 +58,7 @@ describe("language setting", () => {
   it("starts in the browser's language when a catalog exists", () => {
     renderApp({ languages: ["xx-YY"] });
     expect(screen.getAllByRole("heading", { level: 1 })[0]!.textContent).toBe(
-      "[xx] Win Metta recording",
+      "[xx] Win Metta Recording",
     );
     expect(document.documentElement.lang).toBe("xx");
   });

@@ -28,13 +28,19 @@ just dev-web        # the app at http://localhost:5173, open it in Chrome
 
 Sign in with any email address (locally every address may sign in, as a
 contributor; `admin@example.test` is the first admin). Click the floating
-"Dev inbox" link at the bottom right (or open <http://localhost:5173/inbox>),
+"Dev inbox" link at the bottom centre (or open <http://localhost:5173/inbox>),
 read the email (a mail-client layout: the list on the left, the message on the right)
 and click the sign-in link, then claim the sample request. The page
 calls the API under `/api` on its own origin and Vite forwards it, so the
 session cookie stays same-site. Better Auth's routes are `/api/auth/*`; every
 other `/api/*` call drops the `/api` prefix. A production edge must apply the
 same two rules (see `vite.config.ts`).
+
+Each screen has its own path (`/record/list`, `/record/new/<request id>`,
+`/manage/list`, `/manage/new-request`, `/manage/new-target`, `/review/list`,
+`/admin`; see `docs/ui-plan.md` §0d). The app reads the path itself in
+`src/route.ts`. A production edge must also serve `index.html` for every path
+that is not a file or `/api/*`, as the dev and preview servers do.
 
 To try the curator screens, sign in as `curator@example.test` (the first
 curator, invited for 24 hours when `just dev-api` starts) and open
@@ -61,7 +67,7 @@ running servers stay untouched.
 | `src/recorder/mic-errors.ts` | Maps microphone failures to denied, no device, busy or other. |
 | `src/report/report.ts` | The "Report a problem or suggestion" message: kind, text, cause, app version, coarse browser and time. No audio, no account data. |
 | `src/api/` | The one API client (swapped in tests), the session hook and response types. |
-| `src/dev/DevTools.tsx` | A floating strip on every page of the dev server: who is signed in (email and role, or "Signed out") and a "Dev inbox" link with the email count, so the sign-in page is one click from the email. Shown by the dev server only: not in the browser-test build and not in production. |
+| `src/dev/DevTools.tsx` | A floating strip on every page of the dev server: who is signed in (email and role, or "Signed out", which opens a list of example addresses that fill the sign-in email) and a "Dev inbox" link with the email count, so the sign-in page is one click from the email. Shown by the dev server only: not in the browser-test build and not in production. |
 | `src/dev/Inbox.tsx` | The dev inbox page at `/inbox`, laid out like a mail client: message list on the left, the open message (recipient, subject, body, clickable sign-in link) on the right. Development and test builds only; a production build drops it. |
 | `src/manage/` | The curator's "Manage requests" area: create a target (spoken language, one to three written forms, context), create a request for it, list every request with its claims, release a claim, and add a new instructions version (earlier versions stay visible). Shown only to curators; the API checks the role again on every call. |
 | `src/admin/` | The admin's "Admin" area: invite people by email and role and cancel a waiting invitation (nothing is emailed yet); open reports with the repeated problems (same person or request and cause) and "Mark as handled"; the current agreement version and publishing a new one, behind a confirmation because everyone must accept again. Shown only to admins; the API checks the role on every call. |

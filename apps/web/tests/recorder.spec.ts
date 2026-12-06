@@ -132,9 +132,11 @@ test("claims a request, accepts the agreement, records and sends one take", asyn
 }) => {
   const captured = await stubApi(page, { signedIn: true });
   await page.goto("/");
+  await expect(page).toHaveURL(/\/record\/list$/);
 
   await page.getByRole("button", { name: "Claim" }).click();
   await page.getByRole("button", { name: "Record", exact: true }).click();
+  await expect(page).toHaveURL(/\/record\/new\/r1$/);
 
   // The agreement comes first; the optional uses start unticked.
   await expect(page.getByTestId("agreement")).toBeVisible();
@@ -412,4 +414,24 @@ test("shows a timer while recording, and asks before leaving an unsent take", as
   page.once("dialog", (dialog) => void dialog.accept());
   await page.getByRole("button", { name: "Back to the list" }).click();
   await expect(page.getByTestId("recorder")).toHaveCount(0);
+});
+
+test("a screen address opens that screen, also after a reload", async ({
+  page,
+}) => {
+  await stubApi(page, {
+    signedIn: true,
+    claimed: true,
+    agreementAccepted: true,
+  });
+  await page.goto("/record/new/r1");
+  await expect(page.getByTestId("recorder")).toBeVisible();
+  await page.reload();
+  await expect(page.getByTestId("recorder")).toBeVisible();
+  await expect(page).toHaveURL(/\/record\/new\/r1$/);
+  // The browser's Back button returns to the list.
+  await page.getByRole("button", { name: "Back to the list" }).click();
+  await expect(page.getByTestId("requests")).toBeVisible();
+  await page.goBack();
+  await expect(page.getByTestId("recorder")).toBeVisible();
 });

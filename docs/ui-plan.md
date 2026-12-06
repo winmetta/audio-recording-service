@@ -30,12 +30,11 @@ content, then the report link.
 **Plan:**
 
 - Header: logo (44 px) and title on the start side. On the end side, in order:
-  the language switch (once Burmese ships), a **muted identity line** such as
-  "Curator · Maung Kyi Shein" (role, then full name), then the **account menu**
-  button. The identity line shows from 640 px up; **below 640 px it hides and
-  the same text appears at the top of the account menu**, so a 375 px header
-  holds only the logo, a short title and the account button. Sign out lives in
-  the account menu (decided 2026-12-05).
+  the language switch (once Burmese ships), then the **account menu** button.
+  **The header shows no role, name or email (decided 2026-12-06)**: the identity
+  line, such as "Curator · Maung Kyi Shein", appears only at the top of the
+  account menu. Sign out lives in the account menu (decided 2026-12-05). The
+  title is "Win Metta Recording" with a capital R.
 - Tabs only for people with more than one area, current one underlined.
 - Footer (decided 2026-12-05): the report link, a link to Win Metta, and the
   draft notice while the agreement is a draft. Today the report link floats
@@ -45,12 +44,14 @@ content, then the report link.
 - Column (decided 2026-12-05): every signed-in list screen uses the **wide
   column**, about 960 px: the Record home, Manage requests, Review and Admin.
   Request and take cards sit in a grid, one column on a phone and two from 768
-  px. Only the recorder and the agreement keep a 576 px reading column, so the
-  text being recorded stays easy to read. Sign-in is a narrow card. The header
-  and tabs align to the frame width.
-- Footer links carry an outline icon before their words (a speech bubble for the
-  report link, an arrow leaving a box for app.winmetta.org), decorative and
-  hidden from screen readers.
+  px. **Changed 2026-12-06:** the recorder and the agreement use the wide column
+  too, with two columns from 768 px (target left, controls right; credit and age
+  left, optional uses right). Sign-in is a narrow card. The header and tabs
+  align to the frame width.
+- Footer links carry an icon before their words: the Win Metta logo for
+  app.winmetta.org, aligned to the start, and a speech bubble for the report
+  link, aligned to the end (changed 2026-12-06), decorative and hidden from
+  screen readers.
 
 ## 0b. Account menu and profile
 
@@ -165,11 +166,10 @@ One rule set, so each screen's notes only list exceptions.
 - **Three widths** (Tailwind defaults):
   - below 640 px: phone. One column, full-width cards, header holds logo, short
     title and the account button only.
-  - 640 px and up: tablet and small laptop. The identity line shows in the
-    header. Card lists use two columns from 768 px.
-  - 960 px and up: the wide frame is full width (960 px) on every list screen,
-    and Review will show two columns (planned, not built yet). The recorder and
-    the agreement stay in the 576 px reading column.
+  - 640 px and up: tablet and small laptop. Card lists use two columns from 768
+    px.
+  - 960 px and up: the wide frame is full width (960 px) on every signed-in
+    screen. Review, the recorder and the agreement use two columns from 768 px.
 - **One reading order.** On a phone a two-column screen stacks in the order a
   person needs it: Review is target, audio, facts, then the decision. Visual
   order never differs from tab and screen-reader order.
@@ -198,6 +198,32 @@ One rule set, so each screen's notes only list exceptions.
 - **Test matrix before a screen is done:** 320, 375, 768 and 1280 px, English
   and Burmese (once reviewed), keyboard only, 200% zoom.
 
+## 0d. Screen addresses (built 2026-12-06)
+
+Every screen has its own path, so a page can be reloaded, bookmarked or shared,
+and the browser's Back and Forward buttons work. The app reads the path itself
+(`apps/web/src/route.ts`), with no router library.
+
+| Path                       | Screen                                  | Who      |
+| -------------------------- | --------------------------------------- | -------- |
+| `/record/list`             | Record home (the home screen)           | everyone |
+| `/record/new/<request id>` | Agreement, recorder and send for a take | everyone |
+| `/manage/list`             | Manage requests                         | curators |
+| `/manage/new-request`      | Manage requests with New request open   | curators |
+| `/manage/new-target`       | Manage requests with New target open    | curators |
+| `/review/list`             | Review                                  | curators |
+| `/admin`                   | Admin                                   | admins   |
+
+Rules: `/`, an unknown path and a screen the person may not use all become
+`/record/list` (the address is replaced, so Back does not loop). A
+`/record/new/<id>` for a request that is not the person's own goes back to the
+list. A signed-out visitor sees sign-in at whatever path they opened; the magic
+link returns to `/`. Hosting needs the same fallback as the dev server: every
+path serves `index.html` (to decide with the hosting plan).
+
+Not built: Admin tabs would get their own paths (for example `/admin/people`,
+`/admin/reports`, `/admin/agreement`), and a Profile screen (`/profile`).
+
 ## 1. Sign-in
 
 **Who and goal:** an invited volunteer, curator or admin, arriving from an
@@ -205,7 +231,7 @@ invitation. One goal: get a sign-in link.
 
 **Content in order:**
 
-1. "Win Metta recording" with the logo, in the page header above the card.
+1. "Win Metta Recording" with the logo, in the page header above the card.
 2. Heading "Sign in" and one sentence: recording is by invitation, and we email
    a one-time link.
 3. Email field with a visible label and a placeholder example.
@@ -596,8 +622,8 @@ pilot):
 - Admin: split into tabs; Publish agreement is styled as dangerous (for now).
 
 - Wider column for curator and admin screens: yes.
-- Skip link: yes. Footer: yes. Header identity line "Curator · Full Name" as
-  muted text before the account button, hidden into the account menu on a phone.
+- Skip link: yes. Footer: yes. Header identity line: **dropped 2026-12-06**; the
+  role and name show only inside the account menu.
 - Account menu at the top right with Profile and Sign out. **No profile picture
   and no phone number.** Profile is full name, user name and email.
 - Users get a unique user name, generated from the full name by default and

@@ -1,0 +1,117 @@
+import { useSyncExternalStore } from "react";
+import type { Area } from "./api/types";
+
+/**
+ * The screens and their paths. The path is the address of a screen, so a page
+ * can be reloaded, bookmarked or shared (a link opens that screen for anyone
+ * who may see it).
+ */
+export type Route =
+  | { name: "record-list" }
+  | { name: "record-new"; requestId: string }
+  | { name: "manage-list" }
+  | { name: "manage-new-request" }
+  | { name: "manage-new-target" }
+  | { name: "review-list" }
+  | { name: "admin" };
+
+export const HOME: Route = { name: "record-list" };
+
+/** Which tab a route belongs to. */
+export function areaOfRoute(route: Route): Area {
+  return route.name.split("-")[0] as Area;
+}
+
+/** The first screen of each tab. */
+export function routeOfArea(area: Area): Route {
+  switch (area) {
+    case "record":
+      return { name: "record-list" };
+    case "manage":
+      return { name: "manage-list" };
+    case "review":
+      return { name: "review-list" };
+    case "admin":
+      return { name: "admin" };
+  }
+}
+
+export function formatRoute(route: Route): string {
+  switch (route.name) {
+    case "record-list":
+      return "/record/list";
+    case "record-new":
+      return `/record/new/${encodeURIComponent(route.requestId)}`;
+    case "manage-list":
+      return "/manage/list";
+    case "manage-new-request":
+      return "/manage/new-request";
+    case "manage-new-target":
+      return "/manage/new-target";
+    case "review-list":
+      return "/review/list";
+    case "admin":
+      return "/admin";
+  }
+}
+
+/** The route for a path, or null when no screen has that address. */
+export function parseRoute(pathname: string): Route | null {
+  const parts = pathname.replace(/\/+$/, "").split("/").slice(1);
+  const [area, screen, id, ...rest] = parts;
+  if (rest.length > 0) return null;
+  if (area === "record" && screen === "list" && !id) return HOME;
+  if (area === "record" && screen === "new" && id) {
+    try {
+      return { name: "record-new", requestId: decodeURIComponent(id) };
+    } catch {
+      return null;
+    }
+  }
+  if (area === "manage" && !id) {
+    if (screen === "list") return { name: "manage-list" };
+    if (screen === "new-request") return { name: "manage-new-request" };
+    if (screen === "new-target") return { name: "manage-new-target" };
+  }
+  if (area === "review" && screen === "list" && !id) {
+    return { name: "review-list" };
+  }
+  if (area === "admin" && !screen) return { name: "admin" };
+  return null;
+}
+
+const CHANGED = "route-changed";
+
+function subscribe(listener: () => void) {
+  window.addEventListener("popstate", listener);
+  window.addEventListener(CHANGED, listener);
+  return () => {
+    window.removeEventListener("popstate", listener);
+    window.removeEventListener(CHANGED, listener);
+  };
+}
+
+const pathname = () => window.location.pathname;
+
+/** Moves to a screen. `replace` swaps the current history entry (redirects). */
+export function navigate(route: Route, options: { replace?: boolean } = {}) {
+  const path = formatRoute(route);
+  if (path === window.location.pathname) return;
+  if (options.replace) window.history.replaceState(null, "", path);
+  else window.history.pushState(null, "", path);
+  window.dispatchEvent(new Event(CHANGED));
+}
+
+/**
+ * The current screen, read from the address bar. An address that is not a
+ * screen (including "/") is the home screen.
+ */
+export function useRoute(): Route {
+  const path = useSyncExternalStore(subscribe, pathname);
+  return parseRoute(path) ?? HOME;
+}
+
+/** Whether the address bar shows a path that is not a screen, so it is replaced. */
+export function isUnknownPath(): boolean {
+  return parseRoute(pathname()) === null;
+}

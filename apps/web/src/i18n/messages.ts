@@ -199,7 +199,7 @@ export const messages = {
     "lang.en": "English",
     "script.Latn": "Latin",
     "script.Mymr": "Myanmar",
-    "app.title": "Win Metta recording",
+    "app.title": "Win Metta Recording",
     "app.skip": "Skip to content",
     "account.menu": "Account",
     "account.signed-in-as": "Signed in as",
