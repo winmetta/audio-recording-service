@@ -169,7 +169,12 @@ export const messages = {
     "review.note": "Why another take? The contributor will read this.",
     "review.unknown-request": "(request no longer listed)",
     "admin.title": "Admin",
-    "admin.load-failed": "This could not be loaded. Please reload the page.",
+    "admin.load-failed": "This could not be loaded.",
+    "admin.loading": "Loading…",
+    "admin.sections": "Admin sections",
+    "admin.no-audio":
+      "Admins do not have access to recordings. Curators hear and review them.",
+    "admin.agreement-new": "Publish a new version",
     "admin.save-failed":
       "That could not be saved. Please check it and try again.",
     "admin.invitations": "Invitations",

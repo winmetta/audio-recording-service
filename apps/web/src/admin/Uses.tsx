@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useApi } from "../api/client";
 import type { UseCounts } from "../api/types";
 import { useLocale } from "../i18n/LocaleProvider";
+import { Loading } from "./LoadFailed";
 
 const rows = [
   ["modelTraining", "admin.uses-model-training"],
@@ -23,16 +24,17 @@ export function Uses() {
   }, [api]);
 
   return (
-    <section className="space-y-3" data-testid="uses">
+    <section className="space-y-4" data-testid="uses">
       <h3 className="text-lg font-bold">{t("admin.uses")}</h3>
       <p className="text-muted">{t("admin.uses-intro")}</p>
+      {counts === null && <Loading />}
       {counts === "failed" && (
         <p role="alert" className="notice notice-error">
           {t("admin.load-failed")}
         </p>
       )}
       {counts !== null && counts !== "failed" && (
-        <dl className="space-y-1">
+        <dl className="card md:max-w-2xl">
           <div className="flex justify-between gap-4">
             <dt>{t("admin.uses-approved")}</dt>
             <dd className="font-semibold">{counts.approved}</dd>

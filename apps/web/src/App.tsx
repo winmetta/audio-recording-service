@@ -60,11 +60,11 @@ export function App({ support: given }: Props = {}) {
   // becomes the home screen.
   useEffect(() => {
     if (state.status !== "in") return;
-    if (
-      isUnknownPath() ||
-      (area !== null && !areasOf(state.user).includes(area))
-    )
-      navigate(HOME, { replace: true });
+    const unusable =
+      isUnknownPath() || (area !== null && !areasOf(state.user).includes(area));
+    // Also swaps a short address such as `/admin` for the screen's own path;
+    // `navigate` does nothing when the address is already right.
+    navigate(unusable ? HOME : route, { replace: true });
   }, [state, area, route]);
 
   async function signOutNow() {
@@ -129,8 +129,7 @@ export function App({ support: given }: Props = {}) {
             <SignIn />
           ) : route.name === "profile" ? (
             <Profile />
-          ) : route.name === "admin" &&
-            areasOf(state.user).includes("admin") ? (
+          ) : area === "admin" && areasOf(state.user).includes("admin") ? (
             <AdminArea />
           ) : area === "manage" && isCurator(state.user) ? (
             <ManageArea />

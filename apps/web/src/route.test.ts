@@ -9,13 +9,19 @@ describe("screen addresses", () => {
     [{ name: "manage-new-request" }, "/manage/new-request"],
     [{ name: "manage-new-target" }, "/manage/new-target"],
     [{ name: "review-list" }, "/review/list"],
-    [{ name: "admin" }, "/admin"],
+    [{ name: "admin-invitations" }, "/admin/invitations"],
+    [{ name: "admin-reports" }, "/admin/reports"],
+    [{ name: "admin-agreement" }, "/admin/agreement"],
     [{ name: "profile" }, "/profile"],
   ];
 
   it.each(routes)("%j is %s, both ways", (route, path) => {
     expect(formatRoute(route)).toBe(path);
     expect(parseRoute(path)).toEqual(route);
+  });
+
+  it("reads /admin alone as the first Admin tab", () => {
+    expect(parseRoute("/admin")).toEqual({ name: "admin-invitations" });
   });
 
   it("ignores a trailing slash and decodes the request id", () => {

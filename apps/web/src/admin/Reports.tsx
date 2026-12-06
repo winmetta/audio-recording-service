@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useApi } from "../api/client";
 import type { ReportGroup, ReportItem } from "../api/types";
 import { useLocale } from "../i18n/LocaleProvider";
+import { LoadFailed, Loading } from "./LoadFailed";
 
 /** Open reports, newest first, with the repeated problems that deserve a look. */
 export function Reports() {
@@ -42,15 +43,17 @@ export function Reports() {
   }
 
   return (
-    <section className="space-y-3" data-testid="reports">
+    <section className="space-y-4" data-testid="reports">
       <h3 className="text-lg font-bold">{t("admin.reports")}</h3>
-      {failed && (
+      {failed === "load" && <LoadFailed onRetry={() => void load()} />}
+      {failed === "save" && (
         <p role="alert" className="notice notice-error">
-          {t(failed === "load" ? "admin.load-failed" : "admin.save-failed")}
+          {t("admin.save-failed")}
         </p>
       )}
+      {reports === null && failed !== "load" && <Loading />}
       {groups.length > 0 && (
-        <div className="rounded-lg bg-sand p-4 text-sm">
+        <div className="notice notice-warn">
           <p className="font-semibold">{t("admin.reports-groups")}</p>
           <ul>
             {groups.map((g) => (
@@ -66,14 +69,13 @@ export function Reports() {
         </div>
       )}
       {reports?.length === 0 && <p>{t("admin.reports-none")}</p>}
-      <ul className="space-y-2">
+      <ul className="card-grid">
         {reports?.map((report) => (
-          <li
-            key={report.id}
-            data-testid="report"
-            className="space-y-1 rounded bg-sky p-3 text-sm"
-          >
-            <p className="font-semibold">
+          <li key={report.id} data-testid="report" className="card">
+            <p className="status status-todo">
+              <span aria-hidden="true">
+                {report.kind === "problem" ? "!" : "+"}
+              </span>
               {t(
                 report.kind === "problem"
                   ? "admin.report-problem"
