@@ -319,8 +319,10 @@ explanation of what it permits and says declining has no effect on whether the
 recording is accepted (_new_, needs counsel). Show the agreement version on the
 page.
 
-**Components:** `fieldset` and `legend`, `.field`, native checkboxes with 44 px
-labels, `.notice-warn` for the draft notice, `.btn-primary`.
+**Components:** `fieldset` and `legend`, `.field`, the credit choice as a
+vertical `.choice-group-stacked` of buttons (built 2026-12-05), native
+checkboxes with 44 px labels, `.notice-warn` for the draft notice,
+`.btn-primary`.
 
 **States:** _changed_ (the agreement was updated, please read and accept again)
 as a `.notice-warn` above the form; _failed_ as an error notice; _none

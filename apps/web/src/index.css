@@ -201,8 +201,16 @@
   .choice[aria-pressed="true"] {
     @apply border-brand bg-paper font-semibold text-brand-strong shadow-sm;
   }
+  /* A vertical stack for long labels: full width, text starts at the edge and
+     wraps. */
+  .choice-group-stacked {
+    @apply flex w-full flex-col rounded-2xl;
+  }
+  .choice-group-stacked .choice {
+    @apply w-full justify-start rounded-xl py-2 text-start;
+  }
   .choice-mark {
-    @apply inline-block w-4 text-center;
+    @apply inline-block w-4 shrink-0 text-center;
   }
   .choice-mark:empty {
     @apply hidden;

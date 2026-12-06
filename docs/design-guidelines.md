@@ -159,9 +159,8 @@ Rules:
     start-aligned text that may wrap.
   - **On or off:** a checkbox with a 44 px label, or a switch, never two radios
     for yes and no.
-  - **Gap:** the agreement form's credit choice (anonymously, with my name, with
-    a display name) still uses radios and needs the vertical stack of choice
-    buttons, since its labels are long. Do it with the agreement screen.
+  - **Long labels:** the agreement form's credit choice uses the vertical stack,
+    `.choice-group` with `.choice-group-stacked` (done 2026-12-05).
 - Enter submits. Nothing is sent on every keystroke.
 - Optional choices that grant a use (the three optional uses in the agreement
   form) are **never pre-ticked**, and each states plainly what it permits.
@@ -375,7 +374,8 @@ borrow the platform look. Done in `apps/web/src/index.css` and the components:
 - **Icons:** `ui/icons.tsx` holds the outline icons (24 px grid, 2 px stroke,
   round ends, decorative); footer links use them before their words.
 - **Choices:** `.choice-group` and `.choice` joined buttons replace radio
-  buttons (report popup); see §6.
+  buttons (report popup); `.choice-group-stacked` is the vertical form for long
+  labels (agreement credit); see §6.
 
 Still open: destructive button use, a wider curator layout, Burmese line-height
 and font check, loading states, the leave-while-recording warning, and the
