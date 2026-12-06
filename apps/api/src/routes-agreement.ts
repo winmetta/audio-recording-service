@@ -21,11 +21,13 @@ const acceptBody = z
         modelTraining: z.boolean().default(false),
         voiceSynthesis: z.boolean().default(false),
         datasetRelease: z.boolean().default(false),
+        publicRelease: z.boolean().default(false),
       })
       .default({
         modelTraining: false,
         voiceSynthesis: false,
         datasetRelease: false,
+        publicRelease: false,
       }),
   })
   .refine((b) => b.credit !== "display-name" || b.displayName !== undefined, {

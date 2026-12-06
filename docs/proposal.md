@@ -1,6 +1,6 @@
 # Shared audio recording service: proposal
 
-Status: discussion and implementation plan, updated 2026-12-04. This repository
+Status: discussion and implementation plan, updated 2026-12-06. This repository
 holds the plan only. No service, account system, cloud resource, or production
 change is authorized or created by this document. Decisions below describe the
 intended volunteer pilot; open items must be resolved before the affected work
@@ -243,11 +243,15 @@ each take. Drafting principles:
   non-commercial purpose of Win Metta and of partner organizations and
   individuals it chooses: Win Metta's apps and website, dictionaries, language
   and Pāḷi study tools, other organizations' teaching tools, and archives.
-* **Open release.** Win Metta may publish recordings under a public open licence
-  of its choice (for example a Creative Commons licence), so others can use,
-  copy and adapt them; the agreement says plainly that public audio can be
-  copied and cannot be recalled from copies already made. The licence chosen is
-  recorded with each published recording.
+* **Not public by default; public release is a choice.** Decided 2026-12-06. The
+  required licence does not make a recording public: Win Metta and its partners
+  use it in apps, tools and archives. The volunteer may separately tick "Win
+  Metta may publish my recordings for the public under Creative Commons BY-NC
+  4.0" (anyone may copy and use them for non-commercial purposes, with credit to
+  Win Metta). The agreement says plainly that public audio can be copied and
+  cannot be recalled from copies already made. Only recordings with that choice
+  go in the public catalog (§9); the licence is recorded with each one. CC BY is
+  the alternative if broader reuse is wanted.
 * **Survives account closure.** The licence does not end when the volunteer
   closes their account, stops volunteering, or withdraws consent for future
   recordings. Removal is handled as described below, not automatically.
@@ -327,7 +331,10 @@ OpenSLR's open license and source copies cannot be revoked by Win Metta.
 
 ## 9. Public catalog and consumer contract
 
-Expose published audio only, without sign-in. Support discovery by spoken
+Expose published audio only, without sign-in. "Published" means approved
+recordings whose volunteer ticked public release (§7); other approved
+recordings are used only by Win Metta's own apps and partners, never in this
+public catalog. Support discovery by spoken
 language and written text, returning potentially multiple targets with context,
 tradition, IDs and public recordings. Also support retrieval by stable target ID.
 Recordings have separate IDs; the API returns public attribution and license
@@ -420,7 +427,14 @@ changes. No secrets or personal records belong in the public repository.
   quality measures (such as spot checks by a second curator) used until then.
 * The public licence for volunteer recordings, which optional machine-learning,
   voice-synthesis and dataset choices to offer, and how a recording under a
-  share-alike source licence is shown beside them.
+  share-alike source licence is shown beside them. Decided 2026-12-06: the
+  agreement screen states plainly what the required licence covers (Win Metta's
+  apps and tools, partners' teaching tools and archives, kept private, credit as
+  chosen, no payment) and that nothing more is used without a tick; public
+  release under CC BY-NC 4.0 is a fourth, separate, unticked choice. Open for
+  counsel: a CC licence does not forbid others training models on a publicly
+  released recording, so the public-release wording must say so, and the custom
+  Win Metta licence in the required part still has to be drafted.
 * Report retention, who may read reports, and the volunteer-facing wording of the
   report form in English and Burmese.
 * Who reviews the Burmese interface strings (every string is reviewed before

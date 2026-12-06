@@ -104,6 +104,8 @@ export interface AgreementAcceptance {
     modelTraining: boolean;
     voiceSynthesis: boolean;
     datasetRelease: boolean;
+    /** Public release under CC BY-NC 4.0; without it the audio is not public. */
+    publicRelease: boolean;
   };
 }
 
