@@ -10,6 +10,7 @@ describe("screen addresses", () => {
     [{ name: "manage-new-target" }, "/manage/new-target"],
     [{ name: "review-list" }, "/review/list"],
     [{ name: "admin" }, "/admin"],
+    [{ name: "profile" }, "/profile"],
   ];
 
   it.each(routes)("%j is %s, both ways", (route, path) => {

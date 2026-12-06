@@ -3,8 +3,10 @@
 Status: **draft, maintainer's first answers folded in 2026-12-05 (§13).** Built
 so far (2026-12-05, unreviewed): the shell (skip link, header, account menu with
 sign out, footer, wide frame for curator and admin areas) and the sign-in
-screen. Not built yet: the Profile screen and user names (the account menu has
-no Profile item and shows the email, because the API has no full name yet), the
+screen. A first "Your choices" screen at `/profile` (2026-12-06) lets people
+change their credit and optional uses. Not built yet: the full Profile screen
+and user names (the account menu item is called "Your choices" and shows the
+email, because the API has no full name yet), the
 identity line shows role and email, and the footer has no draft notice. It plans
 the redesign of each screen on top of the rules in
 [design-guidelines.md](design-guidelines.md). The first pass (guidelines §17)
@@ -213,6 +215,7 @@ and the browser's Back and Forward buttons work. The app reads the path itself
 | `/manage/new-target`       | Manage requests with New target open    | curators |
 | `/review/list`             | Review                                  | curators |
 | `/admin`                   | Admin                                   | admins   |
+| `/profile`                 | Your choices (credit and optional uses) | everyone |
 
 Rules: `/`, an unknown path and a screen the person may not use all become
 `/record/list` (the address is replaced, so Back does not loop). A
@@ -222,7 +225,9 @@ link returns to `/`. Hosting needs the same fallback as the dev server: every
 path serves `index.html` (to decide with the hosting plan).
 
 Not built: Admin tabs would get their own paths (for example `/admin/people`,
-`/admin/reports`, `/admin/agreement`), and a Profile screen (`/profile`).
+`/admin/reports`, `/admin/agreement`). `/profile` today holds only the consent
+choices; names come with the full Profile screen (§0b). A change applies to
+recordings sent afterwards; each sent take keeps the choices it was sent with.
 
 ## 1. Sign-in
 

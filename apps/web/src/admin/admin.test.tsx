@@ -16,6 +16,7 @@ import { AdminArea } from "./AdminArea";
 import { AgreementAdmin } from "./AgreementAdmin";
 import { Invitations } from "./Invitations";
 import { Reports } from "./Reports";
+import { Uses } from "./Uses";
 
 function wrap(api: ReturnType<typeof fakeApi>, node: ReactNode) {
   return render(
@@ -345,5 +346,37 @@ describe("AdminArea", () => {
     for (const name of ["Invitations", "Reports", "Agreement"]) {
       expect(within(area).getByRole("heading", { name })).toBeTruthy();
     }
+  });
+});
+
+describe("Uses", () => {
+  it("shows how many approved recordings each use may include", async () => {
+    wrap(
+      fakeApi({
+        "GET /uses": {
+          data: {
+            approved: 5,
+            uses: {
+              modelTraining: 3,
+              voiceSynthesis: 2,
+              datasetRelease: 1,
+              publicRelease: 0,
+            },
+          },
+        },
+      }),
+      <Uses />,
+    );
+    const section = await screen.findByTestId("uses");
+    await waitFor(() =>
+      expect(section.textContent).toContain("Approved recordings5"),
+    );
+    expect(section.textContent).toContain("Train speech or language models3");
+    expect(section.textContent).toContain("Publish under CC BY-NC 4.00");
+  });
+
+  it("says so when the counts cannot be loaded", async () => {
+    wrap(fakeApi({ "GET /uses": { status: 500 } }), <Uses />);
+    expect(await screen.findByRole("alert")).toBeTruthy();
   });
 });

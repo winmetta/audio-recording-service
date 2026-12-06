@@ -31,6 +31,26 @@ export interface SessionUser {
 export interface AgreementState {
   agreement: { version: string; textKey: string };
   accepted: boolean;
+  /** The person's current choices; present once they have accepted. */
+  choices?: {
+    credit: "anonymous" | "name" | "display-name";
+    displayName?: string;
+    optional: {
+      modelTraining: boolean;
+      voiceSynthesis: boolean;
+      datasetRelease: boolean;
+      publicRelease: boolean;
+    };
+  };
+}
+
+/** How many approved recordings each optional use may include (admin, counts only). */
+export interface UseCounts {
+  approved: number;
+  uses: Record<
+    "modelTraining" | "voiceSynthesis" | "datasetRelease" | "publicRelease",
+    number
+  >;
 }
 
 /** What a curator sees of a request: who claimed it and the instruction history. */
