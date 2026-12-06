@@ -404,8 +404,8 @@ for the current state, then a quiet "Back to the list".
   white must still reach 4.5:1 (`--danger` does).
 - **Built 2026-12-05:** red Record and Stop (`.btn-record`), the dot, word and
   timer, and the leave warning (Back to the list asks first; closing the tab
-  shows the browser's own prompt). The level meter and the numbered
-  microphone-help list are not built yet.
+  shows the browser's own prompt). **Level meter built 2026-12-06** (see
+  below). The numbered microphone-help list is not built yet.
 - Make the recording state obvious without colour alone: a red dot with the word
   "Recording", plus the timer. No animation beyond the dot.
 - **Level meter (decided 2026-12-05):** a live bar that moves with the
@@ -419,7 +419,10 @@ for the current state, then a quiet "Back to the list".
   matching decoded length); the bar has a text label and an accessible value
   ("Input level"), so loudness is not colour alone; it respects reduced motion
   by updating without smoothing; and if the analyser fails the recording
-  continues and the bar is simply hidden.
+  continues and the bar is simply hidden. Built as `recorder/level-meter.ts`:
+  the flag is the build setting `VITE_LEVEL_METER=off`; the word beside the bar
+  is Quiet, Good or Too loud (below about -42 dB and above about -5 dB). Not yet
+  tuned with real microphones.
 - "Submit recording" is the only filled button on the Recorded state.
 - Blocked-microphone help becomes a short numbered list of steps with the
   browser's own wording.

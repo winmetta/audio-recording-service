@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { FakeMediaRecorder, fakeEnv, fakeStream } from "./fakes";
+import {
+  FakeMediaRecorder,
+  fakeAudioContext,
+  fakeEnv,
+  fakeStream,
+} from "./fakes";
 import { createRecorder } from "./recorder";
 import { classifyMicError } from "./mic-errors";
 
@@ -166,5 +171,80 @@ describe("classifyMicError", () => {
   });
   it("handles a non-error value", () => {
     expect(classifyMicError("boom")).toBe("other");
+  });
+});
+
+describe("input level meter", () => {
+  /** Records one 2 s take and returns what the recorder was given and made. */
+  async function take(options: {
+    levelMeter?: boolean;
+    AudioContext?: ReturnType<typeof fakeAudioContext>["AudioContext"];
+  }) {
+    const given: unknown[] = [];
+    class Spy extends FakeMediaRecorder {
+      constructor(stream: unknown, opts: { mimeType: string }) {
+        super(stream, opts);
+        given.push(stream);
+      }
+    }
+    const { stream } = fakeStream();
+    const clock = { t: 0 };
+    const recorder = createRecorder({
+      env: fakeEnv({
+        mediaDevices: { getUserMedia: async () => stream },
+        MediaRecorder: Spy as unknown as typeof MediaRecorder,
+        AudioContext: options.AudioContext,
+      }),
+      levelMeter: options.levelMeter,
+      now: () => clock.t,
+      createObjectURL: () => "blob:x",
+      revokeObjectURL: () => {},
+    });
+    await recorder.open();
+    recorder.start();
+    const level = recorder.getLevel();
+    clock.t = 2000;
+    recorder.stop();
+    return { recorder, stream, given, level, state: recorder.getState() };
+  }
+
+  it("gives the recorder the same stream and a same-type blob, meter on or off", async () => {
+    const { AudioContext } = fakeAudioContext(192);
+    const on = await take({ AudioContext });
+    const off = await take({ AudioContext, levelMeter: false });
+    expect(on.given).toEqual([on.stream]);
+    expect(off.given).toEqual([off.stream]);
+    for (const { state } of [on, off]) {
+      expect(state.status).toBe("recorded");
+      if (state.status === "recorded") {
+        expect(state.mimeType).toBe("audio/webm;codecs=opus");
+        expect(state.blob.type).toBe("audio/webm;codecs=opus");
+        expect(state.durationMs).toBe(2000);
+      }
+    }
+  });
+
+  it("reports a level while recording, and none when it is off", async () => {
+    const { AudioContext } = fakeAudioContext(192);
+    expect((await take({ AudioContext })).level).toBeGreaterThan(0.8);
+    expect((await take({ AudioContext, levelMeter: false })).level).toBeNull();
+  });
+
+  it("records on without a bar when the audio context fails", async () => {
+    const Broken = class {
+      constructor() {
+        throw new Error("no audio");
+      }
+    };
+    const result = await take({ AudioContext: Broken as never });
+    expect(result.level).toBeNull();
+    expect(result.state.status).toBe("recorded");
+  });
+
+  it("closes the audio context when the recorder is disposed", async () => {
+    const { made, AudioContext } = fakeAudioContext();
+    const { recorder } = await take({ AudioContext });
+    recorder.dispose();
+    expect(made.closed).toBe(1);
   });
 });

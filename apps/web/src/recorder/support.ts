@@ -1,8 +1,12 @@
+import type { AudioContextLike } from "./level-meter";
+
 /** What the recorder needs from the browser, injectable so tests can fake it. */
 export interface RecorderEnv {
   isSecureContext: boolean;
   mediaDevices: Pick<MediaDevices, "getUserMedia"> | undefined;
   MediaRecorder: typeof MediaRecorder | undefined;
+  /** For the input level meter; without it the meter is simply not shown. */
+  AudioContext?: AudioContextLike;
 }
 
 export const MIME_TYPE = "audio/webm;codecs=opus";
@@ -38,6 +42,10 @@ export function browserEnv(): RecorderEnv {
     mediaDevices: navigator.mediaDevices,
     MediaRecorder:
       typeof MediaRecorder === "undefined" ? undefined : MediaRecorder,
+    AudioContext:
+      typeof AudioContext === "undefined"
+        ? undefined
+        : (AudioContext as unknown as AudioContextLike),
   };
 }
 

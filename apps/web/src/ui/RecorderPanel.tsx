@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useLocale } from "../i18n/LocaleProvider";
 import type { MessageKey } from "../i18n/messages";
-import type { RecorderError } from "../recorder/recorder";
+import type { Recorder, RecorderError } from "../recorder/recorder";
 import { useRecorder } from "../recorder/use-recorder";
 
 function errorMessage(error: RecorderError): MessageKey {
@@ -35,6 +35,55 @@ function RecordingIndicator({ startedAt }: { startedAt: number }) {
         {clock(now - startedAt)}
       </span>
     </p>
+  );
+}
+
+/** Below this the voice is too quiet to judge; above this it may distort. */
+const QUIET = 0.3;
+const LOUD = 0.92;
+
+/**
+ * A live bar for the microphone's loudness while recording, with the word for
+ * it so colour is not the only signal. Hidden when the browser gave no meter.
+ * It updates without smoothing (reduced motion removes the transition).
+ */
+function LevelBar({ recorder }: { recorder: Recorder }) {
+  const { t } = useLocale();
+  const [level, setLevel] = useState<number | null>(() => recorder.getLevel());
+  useEffect(() => {
+    const id = setInterval(() => setLevel(recorder.getLevel()), 80);
+    return () => clearInterval(id);
+  }, [recorder]);
+  if (level === null) return null;
+  const word =
+    level >= LOUD
+      ? "recorder.level-loud"
+      : level < QUIET
+        ? "recorder.level-quiet"
+        : "recorder.level-good";
+  return (
+    <div className="space-y-1" data-testid="level">
+      <p id="level-label" className="text-sm text-muted">
+        {t("recorder.level")}: <span className="font-semibold">{t(word)}</span>
+      </p>
+      <div
+        role="meter"
+        aria-labelledby="level-label"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(level * 100)}
+        aria-valuetext={t(word)}
+        className="h-3 overflow-hidden rounded-full bg-sand"
+      >
+        <div
+          className="h-full rounded-full transition-[width] duration-75"
+          style={{
+            width: `${Math.round(level * 100)}%`,
+            background: level >= LOUD ? "var(--danger)" : "var(--brand)",
+          }}
+        />
+      </div>
+    </div>
   );
 }
 
@@ -103,7 +152,10 @@ export function RecorderPanel({ target, onReport, onUnsent, onSubmit }: Props) {
         )}
         {busy && <p role="status">{t("recorder.requesting")}</p>}
         {state.status === "recording" && (
-          <RecordingIndicator startedAt={state.startedAt} />
+          <>
+            <RecordingIndicator startedAt={state.startedAt} />
+            <LevelBar recorder={recorder} />
+          </>
         )}
         {(state.status === "ready" ||
           state.status === "recording" ||
