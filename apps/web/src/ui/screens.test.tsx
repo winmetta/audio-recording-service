@@ -542,6 +542,9 @@ describe("AgreementForm", () => {
     expect(uses.textContent).toContain(
       "Without a tick below, Win Metta will not publish your recordings for the public",
     );
+    expect(
+      screen.getByText(/A change applies only to recordings you send after it/),
+    ).toBeTruthy();
     const optional = screen.getByText(/Optional\. Leave unticked/);
     expect(
       uses.compareDocumentPosition(optional) & Node.DOCUMENT_POSITION_FOLLOWING,
