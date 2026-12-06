@@ -321,13 +321,20 @@ test("a curator creates a target and a request, and sees the request listed", as
   await page.goto("/");
   await page.getByRole("button", { name: "Manage requests" }).click();
   await expect(page.getByTestId("manage")).toBeVisible();
+  // The forms stay closed until asked for; a request needs a target first.
+  await expect(page.getByTestId("target-form")).toHaveCount(0);
+  await page.getByRole("button", { name: "New request" }).click();
   await expect(page.getByText("Create a target first.")).toBeVisible();
 
+  await page.getByRole("button", { name: "New target" }).click();
   await page.getByLabel("Text", { exact: true }).fill("Namo tassa bhagavato");
   await page.getByLabel("Pronunciation and context").fill("Opening line");
   await page.getByRole("button", { name: "Create target" }).click();
-  await expect(page.getByTestId("request-form")).toBeVisible();
+  await expect(page.getByTestId("target-form")).toHaveCount(0);
   expect(captured.targets).toHaveLength(1);
+
+  await page.getByRole("button", { name: "New request" }).click();
+  await expect(page.getByTestId("request-form")).toBeVisible();
 
   await page
     .getByTestId("request-form")

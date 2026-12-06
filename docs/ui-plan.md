@@ -466,6 +466,13 @@ same thing on both sites:
 - Target text is shown in its own `lang`, in the large panel type.
 - Empty state keeps today's guidance: create a target, then a request.
 
+**Built 2026-12-06:** New request and New target buttons above the list open
+their form in place (press again or Cancel to close; a created target or request
+closes it), request cards in a two-column grid with an open or closed symbol,
+and `.card` forms. Release and the written-form actions were already text
+actions. Not built: contributor user names in the claims list (ids are shown
+until names exist).
+
 **Components:** `.card`, `fieldset`, `.field`, `.btn-primary` (one per form),
 `.text-action`, `.status` for open or closed.
 

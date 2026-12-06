@@ -93,6 +93,7 @@ export const messages = {
     "nav.manage": "Manage requests",
     "manage.title": "Manage requests",
     "manage.requests": "Requests",
+    "manage.cancel": "Cancel",
     "manage.none":
       "There are no requests yet. Create a target, then a request.",
     "manage.load-failed": "This could not be loaded. Please reload the page.",
