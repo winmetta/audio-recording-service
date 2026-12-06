@@ -15,7 +15,13 @@ interface Form {
 const blank = (): Form => ({ text: "", language: "pi", script: "Latn" });
 
 /** Creates a pronunciation target: what is said, in one or more written forms. */
-export function TargetForm({ onCreated }: { onCreated: () => void }) {
+export function TargetForm({
+  onCreated,
+  onCancel,
+}: {
+  onCreated: () => void;
+  onCancel?: () => void;
+}) {
   const { t } = useLocale();
   const api = useApi();
   const [spoken, setSpoken] = useState<Form["language"]>("pi");
@@ -53,7 +59,7 @@ export function TargetForm({ onCreated }: { onCreated: () => void }) {
     <form
       onSubmit={submit}
       data-testid="target-form"
-      className="space-y-4 rounded-lg bg-sand p-4"
+      className="card space-y-4"
     >
       <h3 className="text-lg font-bold">{t("manage.new-target")}</h3>
       <label className="block">
@@ -88,7 +94,7 @@ export function TargetForm({ onCreated }: { onCreated: () => void }) {
               onChange={(e) => change(index, { text: e.target.value })}
             />
           </label>
-          <div className="flex gap-4">
+          <div className="flex flex-wrap gap-4">
             <label>
               <span className="block">{t("manage.form-language")}</span>
               <select
@@ -168,13 +174,20 @@ export function TargetForm({ onCreated }: { onCreated: () => void }) {
           {t("manage.save-failed")}
         </p>
       )}
-      <button
-        type="submit"
-        className="btn btn-primary"
-        disabled={status === "sending"}
-      >
-        {t("manage.create-target")}
-      </button>
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="submit"
+          className="btn btn-primary"
+          disabled={status === "sending"}
+        >
+          {t("manage.create-target")}
+        </button>
+        {onCancel && (
+          <button type="button" className="text-action" onClick={onCancel}>
+            {t("manage.cancel")}
+          </button>
+        )}
+      </div>
     </form>
   );
 }

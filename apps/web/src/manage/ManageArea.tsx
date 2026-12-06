@@ -13,6 +13,7 @@ export function ManageArea() {
   const [requests, setRequests] = useState<ManagedRequestView[] | null>(null);
   const [targets, setTargets] = useState<TargetOption[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [form, setForm] = useState<"request" | "target" | null>(null);
 
   const load = useCallback(async () => {
     const [r, g] = await Promise.all([
@@ -40,15 +41,50 @@ export function ManageArea() {
     );
   if (!requests || !targets) return null;
 
+  const toggle = (which: "request" | "target") =>
+    setForm(form === which ? null : which);
+  const created = () => {
+    setForm(null);
+    void load();
+  };
+
   return (
-    <div className="space-y-8" data-testid="manage">
-      <h2 className="text-xl font-bold">{t("manage.title")}</h2>
+    <div className="space-y-6" data-testid="manage">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-xl font-bold">{t("manage.title")}</h2>
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            className="btn btn-primary"
+            aria-expanded={form === "request"}
+            onClick={() => toggle("request")}
+          >
+            {t("manage.new-request")}
+          </button>
+          <button
+            type="button"
+            className="btn btn-outline"
+            aria-expanded={form === "target"}
+            onClick={() => toggle("target")}
+          >
+            {t("manage.new-target")}
+          </button>
+        </div>
+      </div>
+      {form === "request" && (
+        <RequestForm
+          targets={targets}
+          onCreated={created}
+          onCancel={() => setForm(null)}
+        />
+      )}
+      {form === "target" && (
+        <TargetForm onCreated={created} onCancel={() => setForm(null)} />
+      )}
       <section className="space-y-3">
         <h3 className="text-lg font-bold">{t("manage.requests")}</h3>
         <ManagedRequests requests={requests} onChanged={() => void load()} />
       </section>
-      <RequestForm targets={targets} onCreated={() => void load()} />
-      <TargetForm onCreated={() => void load()} />
     </div>
   );
 }

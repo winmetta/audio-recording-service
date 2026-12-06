@@ -14,7 +14,7 @@ export function ManagedRequests({ requests, onChanged }: Props) {
   const { t } = useLocale();
   if (requests.length === 0) return <p>{t("manage.none")}</p>;
   return (
-    <div className="space-y-4">
+    <div className="card-grid">
       {requests.map((request) => (
         <ManagedRequest
           key={request.id}
@@ -60,10 +60,7 @@ function ManagedRequest({
 
   const history = request.instructionHistory.slice(0, -1).reverse();
   return (
-    <article
-      data-testid="managed-request"
-      className="space-y-3 rounded-lg bg-sky p-4"
-    >
+    <article data-testid="managed-request" className="card space-y-3">
       <TargetText target={request.target} />
       <p className="text-sm">
         {t("manage.version")} {request.instructions.version}:{" "}
@@ -73,6 +70,7 @@ function ManagedRequest({
         {request.claims.length} / {request.desiredSpeakers}{" "}
         {t("manage.claimed")}
         {" · "}
+        <span aria-hidden="true">{request.open ? "● " : "○ "}</span>
         {request.open ? t("manage.open") : t("manage.closed")}
       </p>
       {history.length > 0 && (

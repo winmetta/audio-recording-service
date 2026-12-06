@@ -255,8 +255,32 @@ describe("ManageArea", () => {
     });
     wrap(api, <ManageArea />);
     await screen.findByTestId("managed-request");
+    // Both forms stay closed until their button is pressed.
+    expect(screen.queryByTestId("request-form")).toBeNull();
+    expect(screen.queryByTestId("target-form")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "New request" }));
     expect(screen.getByTestId("request-form")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "New target" }));
+    expect(screen.queryByTestId("request-form")).toBeNull();
     expect(screen.getByTestId("target-form")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByTestId("target-form")).toBeNull();
+  });
+
+  it("closes the form after a target is created", async () => {
+    const api = fakeApi({
+      "GET /requests?view=all": { data: [] },
+      "GET /targets": { data: [] },
+      "POST /targets": { status: 201 },
+    });
+    wrap(api, <ManageArea />);
+    fireEvent.click(await screen.findByRole("button", { name: "New target" }));
+    fireEvent.change(screen.getByLabelText("Text"), { target: { value: "x" } });
+    fireEvent.change(screen.getByLabelText("Pronunciation and context"), {
+      target: { value: "c" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Create target" }));
+    await waitFor(() => expect(screen.queryByTestId("target-form")).toBeNull());
   });
 
   it("tells the curator when it cannot load", async () => {

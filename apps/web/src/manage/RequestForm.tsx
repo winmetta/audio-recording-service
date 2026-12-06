@@ -6,10 +6,11 @@ import { useLocale } from "../i18n/LocaleProvider";
 interface Props {
   targets: TargetOption[];
   onCreated: () => void;
+  onCancel?: () => void;
 }
 
 /** Creates a recording request for a target. */
-export function RequestForm({ targets, onCreated }: Props) {
+export function RequestForm({ targets, onCreated, onCancel }: Props) {
   const { t } = useLocale();
   const api = useApi();
   const [targetId, setTargetId] = useState("");
@@ -40,14 +41,14 @@ export function RequestForm({ targets, onCreated }: Props) {
   }
 
   if (targets.length === 0) {
-    return <p className="rounded-lg bg-sand p-4">{t("manage.no-targets")}</p>;
+    return <p className="notice notice-warn">{t("manage.no-targets")}</p>;
   }
 
   return (
     <form
       onSubmit={submit}
       data-testid="request-form"
-      className="space-y-4 rounded-lg bg-sand p-4"
+      className="card space-y-4"
     >
       <h3 className="text-lg font-bold">{t("manage.new-request")}</h3>
       <label className="block">
@@ -100,13 +101,20 @@ export function RequestForm({ targets, onCreated }: Props) {
           {t("manage.save-failed")}
         </p>
       )}
-      <button
-        type="submit"
-        className="btn btn-primary"
-        disabled={status === "sending" || targetId === ""}
-      >
-        {t("manage.create-request")}
-      </button>
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="submit"
+          className="btn btn-primary"
+          disabled={status === "sending" || targetId === ""}
+        >
+          {t("manage.create-request")}
+        </button>
+        {onCancel && (
+          <button type="button" className="text-action" onClick={onCancel}>
+            {t("manage.cancel")}
+          </button>
+        )}
+      </div>
     </form>
   );
 }
