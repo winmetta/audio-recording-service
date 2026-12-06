@@ -268,8 +268,10 @@ recording.
 4. **Available to record:** open requests, each with "Claim".
 5. **Recordings you sent:** a quiet history with status and date.
 
-Moving "sent back" to the top changes today's order, which puts sent recordings
-first. The reason: it is the only item that needs action.
+Moving "sent back" to the top changes the old order, which put sent recordings
+first. The reason: it is the only item that needs action. **Built 2026-12-06**:
+the page now shows Needs your attention, Your recordings, Available to record
+and Recordings you sent, in that order.
 
 **Layout:**
 

@@ -8,15 +8,21 @@ interface Props {
   /** The contributor's own requests: where a target and the "Record again" button come from. */
   requests: RequestView[];
   onOpen: (request: RequestView) => void;
+  /** From `useMyTakes`: null while loading. */
+  takes: MyTake[] | null;
+  failed: boolean;
+  /**
+   * "attention" is the sent-back takes that still need a new recording, shown
+   * first on the home page; "history" is every other take, shown last.
+   */
+  part: "attention" | "history";
 }
 
-/** The recordings the contributor sent, and what a curator decided about each. */
-export function Submissions({ requests, onOpen }: Props) {
-  const { t } = useLocale();
+/** Loads the contributor's own takes once, for both parts of the page. */
+export function useMyTakes() {
   const api = useApi();
   const [takes, setTakes] = useState<MyTake[] | null>(null);
   const [failed, setFailed] = useState(false);
-
   useEffect(() => {
     void (async () => {
       const res = await api.request<MyTake[]>("/takes/mine");
@@ -24,13 +30,19 @@ export function Submissions({ requests, onOpen }: Props) {
       else setFailed(true);
     })();
   }, [api]);
+  return { takes, failed };
+}
+
+/** The recordings the contributor sent, and what a curator decided about each. */
+export function Submissions({ requests, onOpen, takes, failed, part }: Props) {
+  const { t } = useLocale();
 
   if (failed)
-    return (
+    return part === "attention" ? (
       <p role="alert" className="notice notice-error">
         {t("home.submissions-failed")}
       </p>
-    );
+    ) : null;
   if (!takes || takes.length === 0) return null;
 
   const newest = [...takes].sort((a, b) =>
@@ -40,12 +52,24 @@ export function Submissions({ requests, onOpen }: Props) {
   const latestFor = new Map<string, string>();
   for (const take of newest)
     if (!latestFor.has(take.requestId)) latestFor.set(take.requestId, take.id);
+  const asksForWork = (take: MyTake) =>
+    take.status === "needs-retake" && latestFor.get(take.requestId) === take.id;
+
+  const shown = newest.filter((take) =>
+    part === "attention" ? asksForWork(take) : !asksForWork(take),
+  );
+  if (shown.length === 0) return null;
 
   return (
-    <section className="space-y-3" data-testid="submissions">
-      <h2 className="text-xl font-bold">{t("home.submissions")}</h2>
+    <section
+      className="space-y-3"
+      data-testid={part === "attention" ? "attention" : "submissions"}
+    >
+      <h2 className="text-xl font-bold">
+        {t(part === "attention" ? "home.attention" : "home.submissions")}
+      </h2>
       <div className="card-grid">
-        {newest.map((take) => (
+        {shown.map((take) => (
           <Submission
             key={take.id}
             take={take}

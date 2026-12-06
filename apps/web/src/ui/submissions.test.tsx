@@ -10,7 +10,7 @@ import { ApiProvider } from "../api/client";
 import type { MyTake } from "../api/types";
 import { LocaleProvider } from "../i18n/LocaleProvider";
 import { fakeApi, sampleRequest } from "../test-support/fake-api";
-import { Submissions } from "./Submissions";
+import { Submissions, useMyTakes } from "./Submissions";
 
 afterEach(cleanup);
 
@@ -22,6 +22,24 @@ const take = (over: Partial<MyTake> = {}): MyTake => ({
   ...over,
 });
 
+/** Both parts, in the order the home page shows them (attention first, history last). */
+function Page({
+  requests,
+  onOpen,
+}: {
+  requests: (typeof sampleRequest)[];
+  onOpen: () => void;
+}) {
+  const sent = { requests, onOpen, ...useMyTakes() };
+  return (
+    <>
+      <Submissions {...sent} part="attention" />
+      <p>— the request lists —</p>
+      <Submissions {...sent} part="history" />
+    </>
+  );
+}
+
 function show(
   takes: MyTake[] | null,
   requests = [sampleRequest],
@@ -31,7 +49,7 @@ function show(
   render(
     <LocaleProvider storage={null} browserLanguages={["en"]}>
       <ApiProvider client={api.client}>
-        <Submissions requests={requests} onOpen={onOpen} />
+        <Page requests={requests} onOpen={onOpen} />
       </ApiProvider>
     </LocaleProvider>,
   );
@@ -108,6 +126,39 @@ describe("Submissions", () => {
     const card = await screen.findByTestId("submission");
     expect(card.textContent).toContain("Again.");
     expect(screen.queryByRole("button", { name: "Record again" })).toBeNull();
+  });
+
+  it("puts a take that needs a new recording above the lists, and the rest below", async () => {
+    show([
+      take({ id: "ok", status: "approved", decision: { at: "x" } }),
+      take({
+        id: "back",
+        requestId: "r2",
+        status: "needs-retake",
+        createdAt: "2026-12-05T08:00:00.000Z",
+        decision: { at: "x", note: "Again." },
+      }),
+    ]);
+    const attention = await screen.findByTestId("attention");
+    const history = screen.getByTestId("submissions");
+    const lists = screen.getByText("— the request lists —");
+    expect(attention.textContent).toContain("Needs your attention");
+    expect(attention.textContent).toContain("Again.");
+    expect(history.textContent).toContain("Approved");
+    expect(history.textContent).not.toContain("Again.");
+    expect(
+      attention.compareDocumentPosition(lists) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      lists.compareDocumentPosition(history) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("has no attention section when nothing needs a new recording", async () => {
+    show([take()]);
+    await screen.findByTestId("submissions");
+    expect(screen.queryByTestId("attention")).toBeNull();
   });
 
   it("says when the list could not be loaded", async () => {

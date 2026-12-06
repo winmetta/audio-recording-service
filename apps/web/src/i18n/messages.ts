@@ -32,6 +32,7 @@ export const messages = {
     "signin.out": "Sign out",
     "signin.out-failed":
       "Could not sign out. You may still be signed in. Please try again.",
+    "home.attention": "Needs your attention",
     "home.mine": "Your recordings",
     "home.available": "Available to record",
     "home.none-mine": "You have no recordings to make right now.",
