@@ -498,6 +498,12 @@ decide, move on.
 - Say plainly if another curator already decided.
 - Never show a full name or an email address to a curator.
 
+**Built 2026-12-06:** one take at a time with a count of those waiting, the
+target and a full-width player on the left, the decision on the right on wide
+screens, Approve filled, "Ask for another take" opening the note form with Send
+note and Cancel, and a Saved notice after a decision. Not built: contributor
+user names (the id is shown until names exist) and a Try again on load errors.
+
 **Components:** `.card`, `.target-panel`, native `<audio controls>`,
 `.btn-primary`, `.btn-outline`, `.field`, `.notice-*`.
 

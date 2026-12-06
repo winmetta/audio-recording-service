@@ -19,6 +19,7 @@ export function ReviewTake({ take, request, onDecided }: Props) {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [asking, setAsking] = useState(false);
 
   async function decide(body: {
     decision: "approve" | "retake";
@@ -46,74 +47,105 @@ export function ReviewTake({ take, request, onDecided }: Props) {
   return (
     <article
       data-testid="review-take"
-      className="space-y-3 rounded-lg bg-sky p-4"
+      className="card md:grid md:grid-cols-2 md:gap-8"
     >
-      {request ? (
-        <TargetText target={request.target} />
-      ) : (
-        <p className="text-muted">{t("review.unknown-request")}</p>
-      )}
-      {given && (
-        <p className="text-sm">
-          {t("review.instructions")} {given.version}): {given.text}
+      <div className="space-y-4">
+        <div className="target-panel">
+          {request ? (
+            <TargetText target={request.target} />
+          ) : (
+            <p className="text-muted">{t("review.unknown-request")}</p>
+          )}
+        </div>
+        {/* The player loads the audio itself: the session cookie goes with it and only a curator is served. */}
+        <audio
+          controls
+          preload="none"
+          className="w-full"
+          aria-label={t("review.listen")}
+          src={apiUrl(`/takes/${encodeURIComponent(take.id)}/audio`)}
+        />
+        <p className="text-sm text-muted">
+          {t("review.from")}{" "}
+          <code title={take.userId}>{take.userId.slice(0, 8)}</code>
+          {" · "}
+          {new Date(take.createdAt).toLocaleString()}
+          {" · "}
+          {t("review.length")} {(take.clientDurationMs / 1000).toFixed(1)}
+          {t("review.seconds")}
+          {" · "}
+          {t(
+            take.source === "file"
+              ? "review.source-file"
+              : "review.source-recorder",
+          )}
         </p>
-      )}
-      <p className="text-sm text-muted">
-        {t("review.from")}{" "}
-        <code title={take.userId}>{take.userId.slice(0, 8)}</code>
-        {" · "}
-        {new Date(take.createdAt).toLocaleString()}
-        {" · "}
-        {t("review.length")} {(take.clientDurationMs / 1000).toFixed(1)}
-        {t("review.seconds")}
-        {" · "}
-        {t(
-          take.source === "file"
-            ? "review.source-file"
-            : "review.source-recorder",
+        {given && (
+          <p className="text-sm">
+            {t("review.instructions")} {given.version}): {given.text}
+          </p>
         )}
-      </p>
-      {/* The player loads the audio itself: the session cookie goes with it and only a curator is served. */}
-      <audio
-        controls
-        preload="none"
-        aria-label={t("review.listen")}
-        src={apiUrl(`/takes/${encodeURIComponent(take.id)}/audio`)}
-      />
-      <div>
+      </div>
+      <div className="mt-6 space-y-4 md:mt-0">
         <button
           type="button"
-          className="btn btn-primary"
+          className="btn btn-primary w-full sm:w-auto"
           disabled={busy}
           onClick={() => void decide({ decision: "approve" })}
         >
           {t("review.approve")}
         </button>
+        {asking ? (
+          <form
+            onSubmit={askForRetake}
+            className="space-y-2 border-t border-stone pt-4"
+          >
+            <label className="block text-sm">
+              <span className="font-semibold">{t("review.note")}</span>
+              <textarea
+                required
+                autoFocus
+                className="field mt-1"
+                value={note}
+                maxLength={1000}
+                onChange={(e) => setNote(e.target.value)}
+              />
+            </label>
+            <div className="flex flex-wrap gap-3">
+              <button
+                type="submit"
+                className="btn btn-outline"
+                disabled={busy || note.trim() === ""}
+              >
+                {t("review.send-note")}
+              </button>
+              <button
+                type="button"
+                className="text-action"
+                onClick={() => setAsking(false)}
+              >
+                {t("review.cancel")}
+              </button>
+            </div>
+          </form>
+        ) : (
+          <div className="border-t border-stone pt-4">
+            <button
+              type="button"
+              className="btn btn-outline w-full sm:w-auto"
+              disabled={busy}
+              onClick={() => setAsking(true)}
+            >
+              {t("review.retake")}
+            </button>
+          </div>
+        )}
+        {failed && (
+          <p role="alert" className="notice notice-error">
+            {t("review.failed")}
+          </p>
+        )}
       </div>
-      <form onSubmit={askForRetake} className="space-y-2">
-        <label className="block text-sm">
-          <span className="font-semibold">{t("review.note")}</span>
-          <textarea
-            required
-            className="field mt-1"
-            value={note}
-            maxLength={1000}
-            onChange={(e) => setNote(e.target.value)}
-          />
-        </label>
-        <button
-          type="submit"
-          className="btn btn-outline"
-          disabled={busy || note.trim() === ""}
-        >
-          {t("review.retake")}
-        </button>
-      </form>
-      {failed && (
-        <p role="alert" className="notice notice-error">
-          {t("review.failed")}
-        </p>
-      )}
     </article>
   );
 }
