@@ -47,13 +47,29 @@ export function Requests({ onOpen }: Props) {
   if (error === "load")
     return (
       <p role="alert" className="notice notice-error">
-        {t("home.load-failed")}
+        {t("home.load-failed")}{" "}
+        <button
+          type="button"
+          className="text-action"
+          onClick={() => {
+            setError(null);
+            void load();
+          }}
+        >
+          {t("home.retry")}
+        </button>
       </p>
     );
-  if (!mine || !available) return null;
+  if (!mine || !available)
+    return (
+      <p role="status" className="text-muted">
+        {t("home.loading")}
+      </p>
+    );
 
   return (
     <div className="space-y-8" data-testid="requests">
+      <p className="text-muted">{t("home.greeting")}</p>
       {error === "claim" && (
         <p role="alert" className="notice notice-error">
           {t("home.claim-failed")}
@@ -79,7 +95,13 @@ export function Requests({ onOpen }: Props) {
       </section>
       <section className="space-y-3">
         <h2 className="text-xl font-bold">{t("home.available")}</h2>
-        {available.length === 0 && <p>{t("home.none-available")}</p>}
+        {available.length === 0 && (
+          <p>
+            {t(
+              mine.length === 0 ? "home.none-anywhere" : "home.none-available",
+            )}
+          </p>
+        )}
         <div className="card-grid">
           {available.map((request) => (
             <RequestCard key={request.id} request={request}>
