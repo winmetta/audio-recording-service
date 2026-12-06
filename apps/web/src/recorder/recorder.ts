@@ -4,6 +4,7 @@ import {
   verifyProcessing,
   type RecorderEnv,
 } from "./support";
+import { createLevelMeter, type LevelMeter } from "./level-meter";
 import { classifyMicError, type MicErrorKind } from "./mic-errors";
 
 export type RecorderError =
@@ -27,6 +28,8 @@ export type RecorderState =
 
 export interface RecorderOptions {
   env: RecorderEnv;
+  /** Show an input level while recording. On unless switched off. */
+  levelMeter?: boolean;
   maxDurationMs?: number;
   minDurationMs?: number;
   now?: () => number;
@@ -41,6 +44,8 @@ export interface Recorder {
   open(): Promise<void>;
   start(): void;
   stop(): void;
+  /** Loudness from 0 to 1, or null when there is no meter (off or unsupported). */
+  getLevel(): number | null;
   /** Throws the take away and returns to a ready microphone. */
   retake(): void;
   /** Releases the microphone and any preview URL. */
@@ -69,6 +74,7 @@ export function createRecorder(options: RecorderOptions): Recorder {
   let media: MediaRecorder | null = null;
   let chunks: Blob[] = [];
   let limitTimer: ReturnType<typeof setTimeout> | undefined;
+  let meter: LevelMeter | null = null;
   let processingStillOn: string[] = [];
   let mimeType = "";
   let disposed = false;
@@ -84,6 +90,8 @@ export function createRecorder(options: RecorderOptions): Recorder {
   }
 
   function stopStream() {
+    meter?.dispose();
+    meter = null;
     for (const track of stream?.getTracks() ?? []) track.stop();
     stream = null;
   }
@@ -107,6 +115,12 @@ export function createRecorder(options: RecorderOptions): Recorder {
         return;
       }
       stream = opened;
+      // The meter listens to the same stream through its own analyser and is
+      // never given to the recorder, so it cannot change what is recorded.
+      meter =
+        options.levelMeter === false
+          ? null
+          : createLevelMeter(opened, options.env.AudioContext);
       const settings = opened.getAudioTracks()[0]?.getSettings() ?? {};
       processingStillOn = verifyProcessing(settings);
       set({ status: "ready", processingStillOn });
@@ -151,6 +165,7 @@ export function createRecorder(options: RecorderOptions): Recorder {
       });
     };
     recording.start();
+    meter?.resume();
     limitTimer = setTimeout(() => stop(), maxMs);
     set({ status: "recording", startedAt, processingStillOn });
   }
@@ -187,6 +202,7 @@ export function createRecorder(options: RecorderOptions): Recorder {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
+    getLevel: () => meter?.read() ?? null,
     open,
     start,
     stop,

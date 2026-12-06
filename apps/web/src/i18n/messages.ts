@@ -250,6 +250,10 @@ export const messages = {
     "recorder.submit": "Submit recording",
     "recorder.requesting": "Waiting for microphone permission…",
     "recorder.recording": "Recording…",
+    "recorder.level": "Input level",
+    "recorder.level-quiet": "Quiet",
+    "recorder.level-good": "Good",
+    "recorder.level-loud": "Too loud",
     "recorder.recorded":
       "Listen to your recording, then submit it or record again.",
     "recorder.processingWarning":

@@ -1,3 +1,4 @@
+import type { AudioContextLike } from "./level-meter";
 import type { RecorderEnv } from "./support";
 
 /** Test doubles for getUserMedia and MediaRecorder. */
@@ -39,5 +40,36 @@ export function fakeEnv(overrides: Partial<RecorderEnv> = {}): RecorderEnv {
     mediaDevices: { getUserMedia: async () => fakeStream().stream },
     MediaRecorder: FakeMediaRecorder as unknown as typeof MediaRecorder,
     ...overrides,
+  };
+}
+
+/** A fake audio context: records what was connected and plays a fixed level. */
+export function fakeAudioContext(fill = 128) {
+  const made = { contexts: 0, closed: 0, sources: [] as unknown[] };
+  class FakeAudioContext {
+    state = "running";
+    constructor() {
+      made.contexts++;
+    }
+    createMediaStreamSource(stream: unknown) {
+      made.sources.push(stream);
+      return { connect() {} };
+    }
+    createAnalyser() {
+      return {
+        fftSize: 0,
+        getByteTimeDomainData(data: Uint8Array) {
+          data.fill(fill);
+        },
+      };
+    }
+    async resume() {}
+    async close() {
+      made.closed++;
+    }
+  }
+  return {
+    made,
+    AudioContext: FakeAudioContext as unknown as AudioContextLike,
   };
 }

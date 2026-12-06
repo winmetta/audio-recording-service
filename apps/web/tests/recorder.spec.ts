@@ -27,8 +27,13 @@ test("records a real WebM/Opus take in Chromium", async ({ page }) => {
     "data-state",
     "recording",
   );
+  // The input level meter shows while recording (the fake device plays a beep).
+  const meter = page.getByRole("meter", { name: /Input level/ });
+  await expect(meter).toBeVisible();
+  await expect(meter).toHaveAttribute("aria-valuenow", /^\d+$/);
   await page.waitForTimeout(1200);
   await page.getByRole("button", { name: "Stop" }).click();
+  await expect(page.getByTestId("level")).toHaveCount(0);
 
   const recorder = page.getByTestId("recorder");
   await expect(recorder).toHaveAttribute("data-state", "recorded");
