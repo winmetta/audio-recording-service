@@ -37,7 +37,11 @@ export const messages = {
     "home.available": "Available to record",
     "home.none-mine": "You have no recordings to make right now.",
     "home.none-available": "There is nothing open to claim right now.",
-    "home.load-failed": "The list could not be loaded. Please reload the page.",
+    "home.greeting": "Thank you for recording for Win Metta.",
+    "home.loading": "Loading your requests…",
+    "home.load-failed": "The list could not be loaded.",
+    "home.retry": "Try again",
+    "home.none-anywhere": "New requests appear here when a curator opens them.",
     "home.record": "Record",
     "home.claim": "Claim",
     "home.claim-failed":

@@ -308,9 +308,28 @@ describe("Requests", () => {
     ]);
   });
 
-  it("tells the contributor when the lists cannot be loaded", async () => {
-    wrap(fakeApi({}), <Requests onOpen={() => {}} />);
+  it("tells the contributor when the lists cannot be loaded, and loads again on request", async () => {
+    const api = fakeApi({});
+    wrap(api, <Requests onOpen={() => {}} />);
     await screen.findByText(/could not be loaded/);
+    const before = api.calls.length;
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(api.calls.length).toBeGreaterThan(before));
+    await screen.findByText(/could not be loaded/);
+  });
+
+  it("greets, says it is loading, and explains an empty home", async () => {
+    const api = fakeApi({
+      "GET /requests?view=mine": { data: [] },
+      "GET /takes/mine": { data: [] },
+      "GET /requests?view=available": { data: [] },
+    });
+    wrap(api, <Requests onOpen={() => {}} />);
+    expect(screen.getByText("Loading your requests…")).toBeTruthy();
+    await screen.findByText("Thank you for recording for Win Metta.");
+    expect(screen.getByText(/no recordings to make right now/)).toBeTruthy();
+    expect(screen.getByText(/appear here when a curator opens/)).toBeTruthy();
+    expect(screen.queryByText("Loading your requests…")).toBeNull();
   });
 
   it("tags each written form with its language and script", async () => {

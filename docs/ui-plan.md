@@ -271,7 +271,9 @@ recording.
 Moving "sent back" to the top changes the old order, which put sent recordings
 first. The reason: it is the only item that needs action. **Built 2026-12-06**:
 the page now shows Needs your attention, Your recordings, Available to record
-and Recordings you sent, in that order.
+and Recordings you sent, in that order. **Also built 2026-12-06:** a greeting
+line (generic until names exist), a loading line, the empty-home hint and a Try
+again action on load errors.
 
 **Layout:**
 
