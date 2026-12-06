@@ -29,28 +29,28 @@ install:
 
 # ---------------------------------------------------------------- Develop
 
-# Start the web app at http://localhost:5173 (open it in Chrome); it forwards /api to the local API on 127.0.0.1:8787 (start `just dev-api` first). Stop it with Ctrl-C.
+# Start the web app (open it in Chrome) on web_port (default 5173; it fails instead of moving to another port); it forwards /api to the local API on api_port (default 8787, start `just dev-api` first). AGENTS: never use the default ports, pass others, e.g. `just dev-web 5273 8887`. Stop it with Ctrl-C.
 [group('develop')]
-dev-web:
-    cd apps/web && npm run dev
+dev-web web_port="5173" api_port="8787":
+    cd apps/web && API_URL=http://127.0.0.1:{{api_port}} npm run dev -- --port {{web_port}} --strictPort --bypass-lock
 
-# Start the local API at http://127.0.0.1:8787 with header-based dev auth only (no sign-in, no dev inbox) and in-memory data, for curl and API checks. The web app cannot sign in against it: use `just dev-api` for that. Local machines only. Stop it with Ctrl-C.
+# Start the local API on api_port (default 8787) with header-based dev auth only (no sign-in, no dev inbox) and in-memory data, for curl and API checks. The web app cannot sign in against it: use `just dev-api` for that. Local machines only. Stop it with Ctrl-C.
 [group('develop')]
-dev-api-no-auth:
-    cd apps/api && DEV_AUTH=1 npm run dev
+dev-api-no-auth api_port="8787":
+    cd apps/api && PORT={{api_port}} DEV_AUTH=1 npm run dev
 
-# Start the local API with real Better Auth sign-in (in-memory data) for use with `just dev-web`. Email goes to the dev inbox at http://localhost:5173/inbox instead of being sent; any email address may sign in (as a contributor) and the first admin is admin@example.test. Local machines only.
+# Start the local API with real Better Auth sign-in (in-memory data) on api_port (default 8787) for use with `just dev-web`, whose web_port (default 5173) it must match. Email goes to the dev inbox at http://localhost:<web_port>/inbox instead of being sent; any email address may sign in (as a contributor) and the first admin is admin@example.test. Local machines only. AGENTS: never use the default ports, e.g. `just dev-api 8887 5273`.
 [group('develop')]
-dev-api:
-    cd apps/api && BETTER_AUTH_URL=http://localhost:5173 WEB_ORIGIN=http://localhost:5173 BETTER_AUTH_SECRET=local-dev-only-secret-local-dev-only-0001 BOOTSTRAP_ADMIN_EMAIL=admin@example.test BOOTSTRAP_CURATOR_EMAIL=curator@example.test npm run dev
+dev-api api_port="8787" web_port="5173":
+    cd apps/api && PORT={{api_port}} BETTER_AUTH_URL=http://localhost:{{web_port}} WEB_ORIGIN=http://localhost:{{web_port}} BETTER_AUTH_SECRET=local-dev-only-secret-local-dev-only-0001 BOOTSTRAP_ADMIN_EMAIL=admin@example.test BOOTSTRAP_CURATOR_EMAIL=curator@example.test npm run dev
 
-# Stop the local dev servers: whatever is listening on the web port (5173) and the API port (8787), with the npm, tsx or vite wrapper that started it. Use it when `just dev-api` says the port is in use. Local machines only; it only signals processes, it changes nothing else.
+# Stop whatever is listening on the given ports (default: the developer's own 5173 and 8787), with the npm, tsx or vite wrapper that started it. AGENTS: never run it with the defaults, because it would kill the developer's own servers; pass only the ports you started, e.g. `just stop 5273 8887`. Local machines only; it only signals processes, it changes nothing else.
 [group('develop')]
-stop:
+stop *ports="5173 8787":
     #!/usr/bin/env bash
     set -euo pipefail
     found=0
-    for port in 5173 8787; do
+    for port in {{ports}}; do
       for pid in $(lsof -nP -tiTCP:"$port" -sTCP:LISTEN || true); do
         found=1
         # Also stop the npm/tsx/vite wrappers above the listener, or `tsx watch` stays behind.
@@ -66,7 +66,7 @@ stop:
         kill $targets 2>/dev/null || true
       done
     done
-    [ "$found" = 1 ] || echo "nothing is listening on 5173 or 8787"
+    [ "$found" = 1 ] || echo "nothing is listening on {{ports}}"
 
 # Build the web app for production into apps/web/dist.
 [group('develop')]
