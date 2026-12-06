@@ -214,7 +214,9 @@ and the browser's Back and Forward buttons work. The app reads the path itself
 | `/manage/new-request`      | Manage requests with New request open   | curators |
 | `/manage/new-target`       | Manage requests with New target open    | curators |
 | `/review/list`             | Review                                  | curators |
-| `/admin`                   | Admin                                   | admins   |
+| `/admin/invitations`       | Admin, Invitations tab (`/admin` too)   | admins   |
+| `/admin/reports`           | Admin, Reports tab                      | admins   |
+| `/admin/agreement`         | Admin, Agreement tab and permitted uses | admins   |
 | `/profile`                 | Your choices (credit and optional uses) | everyone |
 
 Rules: `/`, an unknown path and a screen the person may not use all become
@@ -224,8 +226,8 @@ list. A signed-out visitor sees sign-in at whatever path they opened; the magic
 link returns to `/`. Hosting needs the same fallback as the dev server: every
 path serves `index.html` (to decide with the hosting plan).
 
-Not built: Admin tabs would get their own paths (for example `/admin/people`,
-`/admin/reports`, `/admin/agreement`). `/profile` today holds only the consent
+`/admin` alone shows the first tab and the app replaces it with
+`/admin/invitations`. `/profile` today holds only the consent
 choices; names come with the full Profile screen (§0b). A change applies to
 recordings sent afterwards; each sent take keeps the choices it was sent with.
 
@@ -558,8 +560,11 @@ right) is the main reason for a wider curator column.
 **Who and goal:** an admin. Goal: invite people, handle reports, publish the
 agreement. Admins get no audio access, and the screens say so.
 
-Three sections, as tabs inside Admin so each is short: **Invitations**,
-**Reports**, **Agreement**.
+Three sections, as tabs inside Admin so each is short, each with its own path
+(built 2026-12-06): **Invitations**, **Reports**, **Agreement** (which also
+shows the permitted-use counts). Every list shows a loading line and, when it
+cannot load, an error with "Try again". Cards in a two-column grid on wide
+screens replace the old rows.
 
 **Invitations:** a form (email, role, valid days) with "Invite", then a list
 with a status (_Waiting, Used, Cancelled, Expired_) and "Cancel invitation" as a

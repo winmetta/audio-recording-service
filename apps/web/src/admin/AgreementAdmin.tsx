@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { jsonInit, useApi } from "../api/client";
 import type { AgreementInfo, AgreementState } from "../api/types";
 import { useLocale } from "../i18n/LocaleProvider";
+import { LoadFailed, Loading } from "./LoadFailed";
 
 /** Shows the current agreement version and publishes a new one after a confirmation. */
 export function AgreementAdmin() {
@@ -54,16 +55,19 @@ export function AgreementAdmin() {
   }
 
   return (
-    <section className="space-y-3" data-testid="agreement-admin">
+    <section className="space-y-4" data-testid="agreement-admin">
       <h3 className="text-lg font-bold">{t("admin.agreement")}</h3>
+      {current === "loading" && failed !== "load" && <Loading />}
+      {failed === "load" && <LoadFailed onRetry={() => void load()} />}
       {current === null && <p>{t("admin.agreement-none")}</p>}
       {current && current !== "loading" && (
-        <p>
+        <p className="card">
           {t("admin.agreement-current")}: <code>{current.version}</code> (
           <code>{current.textKey}</code>)
         </p>
       )}
-      <form onSubmit={publish} className="space-y-3 rounded-lg bg-sand p-4">
+      <form onSubmit={publish} className="card space-y-4 md:max-w-2xl">
+        <h4 className="font-semibold">{t("admin.agreement-new")}</h4>
         <label className="block">
           <span className="font-semibold">{t("admin.agreement-version")}</span>
           <input
@@ -84,7 +88,7 @@ export function AgreementAdmin() {
             onChange={(e) => setTextKey(e.target.value)}
           />
         </label>
-        <p className="text-sm">{t("admin.agreement-warning")}</p>
+        <p className="notice notice-warn">{t("admin.agreement-warning")}</p>
         <label className="flex items-center gap-2">
           <input
             type="checkbox"
@@ -98,14 +102,14 @@ export function AgreementAdmin() {
             {t("admin.agreement-same-version")}
           </p>
         )}
-        {failed && (
+        {failed === "save" && (
           <p role="alert" className="notice notice-error">
-            {t(failed === "load" ? "admin.load-failed" : "admin.save-failed")}
+            {t("admin.save-failed")}
           </p>
         )}
         <button
           type="submit"
-          className="btn btn-primary"
+          className="btn btn-danger"
           disabled={!confirmed || sameVersion}
         >
           {t("admin.agreement-publish")}

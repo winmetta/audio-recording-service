@@ -11,6 +11,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { App } from "../App";
 import { ApiProvider } from "../api/client";
 import { LocaleProvider } from "../i18n/LocaleProvider";
+import { navigate } from "../route";
 import { fakeApi } from "../test-support/fake-api";
 import { AdminArea } from "./AdminArea";
 import { AgreementAdmin } from "./AgreementAdmin";
@@ -26,7 +27,10 @@ function wrap(api: ReturnType<typeof fakeApi>, node: ReactNode) {
   );
 }
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.history.replaceState(null, "", "/");
+});
 
 const future = new Date(Date.now() + 86_400_000).toISOString();
 const past = new Date(Date.now() - 86_400_000).toISOString();
@@ -60,6 +64,18 @@ describe("admin navigation", () => {
     wrap(fakeApi(session("admin")), <App support={supported} />);
     fireEvent.click(await screen.findByRole("button", { name: "Admin" }));
     expect(await screen.findByTestId("admin")).toBeTruthy();
+  });
+
+  it("swaps /admin for the first tab's own path, and keeps a tab path on reload", async () => {
+    window.history.replaceState(null, "", "/admin");
+    const view = wrap(fakeApi(session("admin")), <App support={supported} />);
+    expect(await screen.findByTestId("admin")).toBeTruthy();
+    expect(window.location.pathname).toBe("/admin/invitations");
+    view.unmount();
+    window.history.replaceState(null, "", "/admin/reports");
+    wrap(fakeApi(session("admin")), <App support={supported} />);
+    expect(await screen.findByTestId("reports")).toBeTruthy();
+    expect(window.location.pathname).toBe("/admin/reports");
   });
 
   it("shows no Admin area to a curator or a contributor", async () => {
@@ -332,20 +348,67 @@ describe("AgreementAdmin", () => {
 });
 
 describe("AdminArea", () => {
-  it("shows the three sections", async () => {
-    wrap(
-      fakeApi({
-        "GET /invitations": { data: [] },
-        "GET /reports?handled=false": { data: [] },
-        "GET /reports/groups": { data: [] },
-        "GET /agreement": { status: 404 },
-      }),
-      <AdminArea />,
-    );
+  const routes = {
+    "GET /invitations": { data: [] },
+    "GET /reports?handled=false": { data: [] },
+    "GET /reports/groups": { data: [] },
+    "GET /agreement": { status: 404 },
+    "GET /uses": { status: 500 },
+  };
+  const headings = (area: HTMLElement) =>
+    within(area)
+      .getAllByRole("heading", { level: 3 })
+      .map((h) => h.textContent);
+
+  it("shows one section at a time, each tab with its own path", async () => {
+    navigate({ name: "admin-invitations" });
+    wrap(fakeApi(routes), <AdminArea />);
     const area = await screen.findByTestId("admin");
-    for (const name of ["Invitations", "Reports", "Agreement"]) {
-      expect(within(area).getByRole("heading", { name })).toBeTruthy();
-    }
+    expect(headings(area)).toEqual(["Invitations"]);
+    expect(area.textContent).toContain(
+      "Admins do not have access to recordings",
+    );
+    const tabs = within(area).getByRole("navigation", {
+      name: "Admin sections",
+    });
+    fireEvent.click(within(tabs).getByRole("button", { name: "Reports" }));
+    await waitFor(() =>
+      expect(window.location.pathname).toBe("/admin/reports"),
+    );
+    expect(headings(area)).toEqual(["Reports"]);
+    fireEvent.click(within(tabs).getByRole("button", { name: "Agreement" }));
+    await waitFor(() =>
+      expect(window.location.pathname).toBe("/admin/agreement"),
+    );
+    expect(headings(area)).toEqual(["Agreement", "Permitted uses"]);
+    expect(
+      within(tabs)
+        .getByRole("button", { name: "Agreement" })
+        .getAttribute("aria-current"),
+    ).toBe("page");
+  });
+
+  it("opens the tab named in the address", async () => {
+    navigate({ name: "admin-reports" });
+    wrap(fakeApi(routes), <AdminArea />);
+    expect(headings(await screen.findByTestId("admin"))).toEqual(["Reports"]);
+  });
+
+  it("shows a loading line, then a Try again when a list cannot load", async () => {
+    navigate({ name: "admin-invitations" });
+    let ok = false;
+    const api = fakeApi({
+      ...routes,
+      "GET /invitations": () =>
+        ok ? { data: [invite("a")] } : { status: 500 },
+    });
+    wrap(api, <AdminArea />);
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("This could not be loaded");
+    ok = true;
+    fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
+    expect(await screen.findByTestId("invitation")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });
 

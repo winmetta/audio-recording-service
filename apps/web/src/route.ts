@@ -13,7 +13,9 @@ export type Route =
   | { name: "manage-new-request" }
   | { name: "manage-new-target" }
   | { name: "review-list" }
-  | { name: "admin" }
+  | { name: "admin-invitations" }
+  | { name: "admin-reports" }
+  | { name: "admin-agreement" }
   | { name: "profile" };
 
 export const HOME: Route = { name: "record-list" };
@@ -34,7 +36,7 @@ export function routeOfArea(area: Area): Route {
     case "review":
       return { name: "review-list" };
     case "admin":
-      return { name: "admin" };
+      return { name: "admin-invitations" };
   }
 }
 
@@ -52,8 +54,12 @@ export function formatRoute(route: Route): string {
       return "/manage/new-target";
     case "review-list":
       return "/review/list";
-    case "admin":
-      return "/admin";
+    case "admin-invitations":
+      return "/admin/invitations";
+    case "admin-reports":
+      return "/admin/reports";
+    case "admin-agreement":
+      return "/admin/agreement";
     case "profile":
       return "/profile";
   }
@@ -80,7 +86,14 @@ export function parseRoute(pathname: string): Route | null {
   if (area === "review" && screen === "list" && !id) {
     return { name: "review-list" };
   }
-  if (area === "admin" && !screen) return { name: "admin" };
+  // `/admin` alone is the first tab; the app then replaces it with its own path.
+  if (area === "admin" && !id) {
+    if (!screen || screen === "invitations") {
+      return { name: "admin-invitations" };
+    }
+    if (screen === "reports") return { name: "admin-reports" };
+    if (screen === "agreement") return { name: "admin-agreement" };
+  }
   if (area === "profile" && !screen) return { name: "profile" };
   return null;
 }

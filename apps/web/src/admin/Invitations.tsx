@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { jsonInit, useApi } from "../api/client";
 import type { InvitationView } from "../api/types";
 import { useLocale } from "../i18n/LocaleProvider";
+import { LoadFailed, Loading } from "./LoadFailed";
 
 const ROLES = ["contributor", "curator", "admin"] as const;
 
@@ -36,20 +37,22 @@ export function Invitations() {
   }
 
   return (
-    <section className="space-y-3" data-testid="invitations">
+    <section className="space-y-4" data-testid="invitations">
       <h3 className="text-lg font-bold">{t("admin.invitations")}</h3>
-      <p className="text-sm text-muted">{t("admin.invite-note")}</p>
+      <p className="notice notice-warn">{t("admin.invite-note")}</p>
       <InviteForm
         onInvited={() => void load()}
         onFailed={(f) => setFailed(f ? "save" : null)}
       />
-      {failed && (
+      {failed === "load" && <LoadFailed onRetry={() => void load()} />}
+      {failed === "save" && (
         <p role="alert" className="notice notice-error">
-          {t(failed === "load" ? "admin.load-failed" : "admin.save-failed")}
+          {t("admin.save-failed")}
         </p>
       )}
+      {list === null && failed !== "load" && <Loading />}
       {list?.length === 0 && <p>{t("admin.invite-none")}</p>}
-      <ul className="space-y-2">
+      <ul className="card-grid">
         {list?.map((invitation) => (
           <InvitationRow
             key={invitation.id}
@@ -97,7 +100,7 @@ function InviteForm({
     <form
       onSubmit={submit}
       data-testid="invite-form"
-      className="flex flex-wrap items-end gap-3 rounded-lg bg-sand p-4"
+      className="card flex flex-wrap items-end gap-4"
     >
       <label className="block">
         <span className="font-semibold">{t("admin.invite-email")}</span>
@@ -161,11 +164,28 @@ function InvitationRow({
   return (
     <li
       data-testid="invitation"
-      className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded bg-sky p-3 text-sm"
+      className="card flex flex-wrap items-center gap-x-4 gap-y-1"
     >
-      <span className="font-semibold">{invitation.email}</span>
+      <span className="font-semibold break-all">{invitation.email}</span>
       <span>{t(`role.${invitation.role}` as "role.admin")}</span>
-      <span>{t(status as "admin.invite-used")}</span>
+      <span
+        className={`status ${
+          status === "admin.invite-used"
+            ? "status-ok"
+            : status === "admin.invite-pending"
+              ? "status-todo"
+              : "text-muted"
+        }`}
+      >
+        <span aria-hidden="true">
+          {status === "admin.invite-used"
+            ? "✓"
+            : status === "admin.invite-pending"
+              ? "•"
+              : "–"}
+        </span>
+        {t(status as "admin.invite-used")}
+      </span>
       {status === "admin.invite-pending" && (
         <span className="text-muted">
           {t("admin.invite-expires")}{" "}
