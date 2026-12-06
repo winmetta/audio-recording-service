@@ -42,42 +42,55 @@ export function Requests({ onOpen }: Props) {
     if (refreshed) setError(res.ok ? null : "claim");
   }
 
-  if (error === "load") return <p role="alert">{t("home.load-failed")}</p>;
+  if (error === "load")
+    return (
+      <p role="alert" className="notice notice-error">
+        {t("home.load-failed")}
+      </p>
+    );
   if (!mine || !available) return null;
 
   return (
     <div className="space-y-8" data-testid="requests">
-      {error === "claim" && <p role="alert">{t("home.claim-failed")}</p>}
+      {error === "claim" && (
+        <p role="alert" className="notice notice-error">
+          {t("home.claim-failed")}
+        </p>
+      )}
       <Submissions requests={mine} onOpen={onOpen} />
       <section className="space-y-3">
         <h2 className="text-xl font-bold">{t("home.mine")}</h2>
         {mine.length === 0 && <p>{t("home.none-mine")}</p>}
-        {mine.map((request) => (
-          <RequestCard key={request.id} request={request}>
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => onOpen(request)}
-            >
-              {t("home.record")}
-            </button>
-          </RequestCard>
-        ))}
+        <div className="card-grid">
+          {mine.map((request) => (
+            <RequestCard key={request.id} request={request}>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => onOpen(request)}
+              >
+                {t("home.record")}
+              </button>
+            </RequestCard>
+          ))}
+        </div>
       </section>
       <section className="space-y-3">
         <h2 className="text-xl font-bold">{t("home.available")}</h2>
         {available.length === 0 && <p>{t("home.none-available")}</p>}
-        {available.map((request) => (
-          <RequestCard key={request.id} request={request}>
-            <button
-              type="button"
-              className="btn"
-              onClick={() => void claim(request.id)}
-            >
-              {t("home.claim")}
-            </button>
-          </RequestCard>
-        ))}
+        <div className="card-grid">
+          {available.map((request) => (
+            <RequestCard key={request.id} request={request}>
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={() => void claim(request.id)}
+              >
+                {t("home.claim")}
+              </button>
+            </RequestCard>
+          ))}
+        </div>
       </section>
     </div>
   );
@@ -92,7 +105,7 @@ function RequestCard({
 }) {
   const { t } = useLocale();
   return (
-    <article className="space-y-2 rounded-lg bg-sky p-4">
+    <article className="card">
       <TargetText target={request.target} />
       <p className="text-sm text-muted">
         {t("home.instructions")}: {request.instructions.text}

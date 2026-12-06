@@ -95,7 +95,7 @@ export function ReviewTake({ take, request, onDecided }: Props) {
           <span className="font-semibold">{t("review.note")}</span>
           <textarea
             required
-            className="mt-1 w-full rounded border p-2"
+            className="field mt-1"
             value={note}
             maxLength={1000}
             onChange={(e) => setNote(e.target.value)}
@@ -103,13 +103,17 @@ export function ReviewTake({ take, request, onDecided }: Props) {
         </label>
         <button
           type="submit"
-          className="btn"
+          className="btn btn-outline"
           disabled={busy || note.trim() === ""}
         >
           {t("review.retake")}
         </button>
       </form>
-      {failed && <p role="alert">{t("review.failed")}</p>}
+      {failed && (
+        <p role="alert" className="notice notice-error">
+          {t("review.failed")}
+        </p>
+      )}
     </article>
   );
 }

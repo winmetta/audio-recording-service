@@ -47,7 +47,10 @@ played, approved or sent back with a note.
 
 Stop the servers before finishing (Ctrl-C in each terminal). If a server was
 left running somewhere else and `just dev-api` says the port is in use,
-`just stop` stops whatever listens on 5173 and 8787.
+`just stop` stops whatever listens on 5173 and 8787 (your own servers). A coding
+agent must not use those ports: it runs `just dev-api 8887 5273` and
+`just dev-web 5273 8887`, and stops them with `just stop 5273 8887`, so your
+running servers stay untouched.
 
 ## What is here
 

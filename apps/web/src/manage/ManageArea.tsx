@@ -32,7 +32,12 @@ export function ManageArea() {
     void load();
   }, [load]);
 
-  if (failed) return <p role="alert">{t("manage.load-failed")}</p>;
+  if (failed)
+    return (
+      <p role="alert" className="notice notice-error">
+        {t("manage.load-failed")}
+      </p>
+    );
   if (!requests || !targets) return null;
 
   return (

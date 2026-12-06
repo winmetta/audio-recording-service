@@ -98,7 +98,7 @@ export function AgreementForm({
         <label className="block">
           <span className="font-semibold">{t("agreement.display-name")}</span>
           <input
-            className="mt-1 w-full rounded border p-2"
+            className="field mt-1"
             value={displayName}
             maxLength={80}
             onChange={(event) => setDisplayName(event.target.value)}
@@ -121,7 +121,11 @@ export function AgreementForm({
           </label>
         ))}
       </fieldset>
-      {status === "failed" && <p role="alert">{t("agreement.failed")}</p>}
+      {status === "failed" && (
+        <p role="alert" className="notice notice-error">
+          {t("agreement.failed")}
+        </p>
+      )}
       <button
         type="submit"
         className="btn btn-primary"

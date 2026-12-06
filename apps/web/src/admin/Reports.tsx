@@ -45,7 +45,7 @@ export function Reports() {
     <section className="space-y-3" data-testid="reports">
       <h3 className="text-lg font-bold">{t("admin.reports")}</h3>
       {failed && (
-        <p role="alert">
+        <p role="alert" className="notice notice-error">
           {t(failed === "load" ? "admin.load-failed" : "admin.save-failed")}
         </p>
       )}

@@ -31,7 +31,12 @@ export function ReviewArea() {
     void load();
   }, [load]);
 
-  if (failed) return <p role="alert">{t("review.load-failed")}</p>;
+  if (failed)
+    return (
+      <p role="alert" className="notice notice-error">
+        {t("review.load-failed")}
+      </p>
+    );
   if (!takes) return null;
 
   return (

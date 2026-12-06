@@ -54,7 +54,7 @@ export function RequestForm({ targets, onCreated }: Props) {
         <span className="font-semibold">{t("manage.target")}</span>
         <select
           required
-          className="mt-1 block w-full rounded border p-2"
+          className="field mt-1 w-full"
           value={targetId}
           onChange={(e) => setTargetId(e.target.value)}
         >
@@ -70,7 +70,7 @@ export function RequestForm({ targets, onCreated }: Props) {
         <span className="font-semibold">{t("manage.instructions")}</span>
         <textarea
           required
-          className="mt-1 w-full rounded border p-2"
+          className="field mt-1"
           value={instructions}
           maxLength={2000}
           onChange={(e) => setInstructions(e.target.value)}
@@ -82,7 +82,7 @@ export function RequestForm({ targets, onCreated }: Props) {
           type="number"
           min={1}
           max={20}
-          className="mt-1 block w-24 rounded border p-2"
+          className="field mt-1 w-24"
           value={desired}
           onChange={(e) => setDesired(Number(e.target.value))}
         />
@@ -95,7 +95,11 @@ export function RequestForm({ targets, onCreated }: Props) {
         />
         {t("manage.open-label")}
       </label>
-      {status === "failed" && <p role="alert">{t("manage.save-failed")}</p>}
+      {status === "failed" && (
+        <p role="alert" className="notice notice-error">
+          {t("manage.save-failed")}
+        </p>
+      )}
       <button
         type="submit"
         className="btn btn-primary"

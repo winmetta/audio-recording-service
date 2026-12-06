@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useLocale } from "../i18n/LocaleProvider";
 import {
   buildReport,
@@ -27,6 +27,21 @@ export function ReportDialog({
     errorCode ? "problem" : "suggestion",
   );
   const [message, setMessage] = useState("");
+  const dialog = useRef<HTMLDialogElement>(null);
+
+  // A modal popup: centred over a dimmed page, focus kept inside, Esc closes
+  // it, and focus goes back to the control that opened it.
+  useEffect(() => {
+    const element = dialog.current;
+    const opener = document.activeElement as HTMLElement | null;
+    if (element && typeof element.showModal === "function") {
+      if (!element.open) element.showModal();
+    } else element?.setAttribute("open", "");
+    return () => {
+      if (element?.open && typeof element.close === "function") element.close();
+      opener?.focus?.();
+    };
+  }, []);
   const [status, setStatus] = useState<
     "editing" | "sending" | "sent" | "failed"
   >("editing");
@@ -50,9 +65,13 @@ export function ReportDialog({
 
   return (
     <dialog
-      open
+      ref={dialog}
       aria-labelledby="report-title"
-      className="m-auto w-full max-w-md rounded-lg border p-6"
+      className="report-dialog"
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
     >
       <form onSubmit={submit} className="space-y-4">
         <h2 id="report-title" className="text-xl font-bold">
@@ -61,41 +80,56 @@ export function ReportDialog({
         {status === "sent" ? (
           <>
             <p role="status">{t("report.thanks")}</p>
-            <button type="button" className="btn" onClick={onClose}>
+            <button type="button" className="btn btn-outline" onClick={onClose}>
               OK
             </button>
           </>
         ) : (
           <>
-            <fieldset className="space-x-4">
-              <legend className="mb-1 font-semibold">{t("report.kind")}</legend>
-              {(["problem", "suggestion"] as const).map((value) => (
-                <label key={value} className="inline-flex items-center gap-2">
-                  <input
-                    type="radio"
-                    name="kind"
-                    checked={kind === value}
-                    onChange={() => setKind(value)}
-                  />
-                  {t(
-                    value === "problem"
-                      ? "report.kind.problem"
-                      : "report.kind.suggestion",
-                  )}
-                </label>
-              ))}
-            </fieldset>
+            <div
+              role="group"
+              aria-labelledby="report-kind"
+              className="space-y-1"
+            >
+              <p id="report-kind" className="font-semibold">
+                {t("report.kind")}
+              </p>
+              <div className="choice-group">
+                {(["problem", "suggestion"] as const).map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    className="choice"
+                    aria-pressed={kind === value}
+                    onClick={() => setKind(value)}
+                  >
+                    <span aria-hidden="true" className="choice-mark">
+                      {kind === value ? "✓" : ""}
+                    </span>
+                    {t(
+                      value === "problem"
+                        ? "report.kind.problem"
+                        : "report.kind.suggestion",
+                    )}
+                  </button>
+                ))}
+              </div>
+            </div>
             <label className="block">
               <span className="font-semibold">{t("report.message")}</span>
               <textarea
-                className="mt-1 w-full rounded border p-2"
+                className="field mt-1"
                 rows={4}
                 maxLength={2000}
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
               />
             </label>
-            {status === "failed" && <p role="alert">{t("report.failed")}</p>}
+            {status === "failed" && (
+              <p role="alert" className="notice notice-error">
+                {t("report.failed")}
+              </p>
+            )}
             <div className="flex gap-3">
               <button
                 type="submit"
@@ -104,7 +138,11 @@ export function ReportDialog({
               >
                 {t("report.send")}
               </button>
-              <button type="button" className="btn" onClick={onClose}>
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={onClose}
+              >
                 {t("report.cancel")}
               </button>
             </div>

@@ -106,7 +106,9 @@ test("a blocked microphone shows steps, and the contributor can report it", asyn
     .getByRole("alert")
     .getByRole("button", { name: "Report a problem or suggestion" })
     .click();
-  await expect(page.getByRole("radio", { name: "A problem" })).toBeChecked();
+  await expect(
+    page.getByRole("button", { name: "A problem", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
   await page
     .getByLabel("What happened, or what would help?")
     .fill("Mic stays blocked");
@@ -211,6 +213,47 @@ test("signed out, the page asks for a sign-in link and gives one neutral answer"
     { email: "alice@example.test", callbackURL: "/" },
   ]);
 });
+
+test("the report form is a modal popup: over the page, Esc closes it and focus returns", async ({
+  page,
+}) => {
+  await stubApi(page, { signedIn: true });
+  await page.goto("/");
+  const opener = page.getByRole("button", {
+    name: "Report a problem or suggestion",
+  });
+  await opener.click();
+  const popup = page.locator("dialog:modal");
+  await expect(popup).toBeVisible();
+  const box = (await popup.boundingBox())!;
+  const viewport = page.viewportSize()!;
+  expect(box.x).toBeGreaterThan(0);
+  expect(box.x + box.width).toBeLessThan(viewport.width);
+  await page.keyboard.press("Escape");
+  await expect(page.locator("dialog:modal")).toHaveCount(0);
+  await expect(opener).toBeFocused();
+});
+
+for (const width of [320, 375]) {
+  test(`sign-in does not scroll sideways at ${width}px and keeps its controls reachable`, async ({
+    page,
+  }) => {
+    await stubApi(page);
+    await page.setViewportSize({ width, height: 700 });
+    await page.goto("/");
+    await expect(page.getByTestId("sign-in")).toBeVisible();
+    const overflow = await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+    const button = page.getByRole("button", { name: "Email me a link" });
+    const box = (await button.boundingBox())!;
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+  });
+}
 
 test("when the agreement changed, the take is refused and the form comes back", async ({
   page,

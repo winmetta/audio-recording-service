@@ -110,17 +110,21 @@ function ManagedRequest({
           <span className="font-semibold">{t("manage.new-instructions")}</span>
           <textarea
             required
-            className="mt-1 w-full rounded border p-2"
+            className="field mt-1"
             value={text}
             maxLength={2000}
             onChange={(e) => setText(e.target.value)}
           />
         </label>
-        <button type="submit" className="btn">
+        <button type="submit" className="btn btn-outline">
           {t("manage.save-instructions")}
         </button>
       </form>
-      {failed && <p role="alert">{t("manage.save-failed")}</p>}
+      {failed && (
+        <p role="alert" className="notice notice-error">
+          {t("manage.save-failed")}
+        </p>
+      )}
     </article>
   );
 }
