@@ -360,6 +360,10 @@ for the current state, then a quiet "Back to the list".
   deleting, and it keeps its word so colour is not the only signal. Stop is the
   same button turned into a square symbol with the word "Stop". Red text on
   white must still reach 4.5:1 (`--danger` does).
+- **Built 2026-12-05:** red Record and Stop (`.btn-record`), the dot, word and
+  timer, and the leave warning (Back to the list asks first; closing the tab
+  shows the browser's own prompt). The level meter and the numbered
+  microphone-help list are not built yet.
 - Make the recording state obvious without colour alone: a red dot with the word
   "Recording", plus the timer. No animation beyond the dot.
 - **Level meter (decided 2026-12-05):** a live bar that moves with the

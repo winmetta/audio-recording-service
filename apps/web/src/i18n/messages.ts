@@ -59,6 +59,8 @@ export const messages = {
     "take.too-large":
       "The recording is too large. Please record a shorter one.",
     "take.sending": "Sending…",
+    "take.leave":
+      "Leave this recording? It has not been sent and will be lost.",
     "agreement.title": "Before you record",
     "agreement.draft":
       "Draft: this wording has not been reviewed by counsel or by Burmese readers. Do not use it with real volunteers.",

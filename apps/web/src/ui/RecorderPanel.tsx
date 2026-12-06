@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useLocale } from "../i18n/LocaleProvider";
 import type { MessageKey } from "../i18n/messages";
 import type { RecorderError } from "../recorder/recorder";
@@ -7,6 +7,35 @@ import { useRecorder } from "../recorder/use-recorder";
 function errorMessage(error: RecorderError): MessageKey {
   if (error === "unsupported") return "error.other";
   return `error.${error}` as MessageKey;
+}
+
+/** m:ss for a running or finished take. */
+function clock(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+}
+
+/** A red dot, the word and a timer, so recording is clear without colour. */
+function RecordingIndicator({ startedAt }: { startedAt: number }) {
+  const { t } = useLocale();
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <p role="status" className="flex items-center gap-2 font-semibold">
+      <span
+        aria-hidden="true"
+        className="inline-block size-3 rounded-full"
+        style={{ background: "var(--danger)" }}
+      />
+      {t("recorder.recording")}
+      <span className="font-normal text-muted tabular-nums">
+        {clock(now - startedAt)}
+      </span>
+    </p>
+  );
 }
 
 export interface TakeToSend {
@@ -18,6 +47,8 @@ interface Props {
   /** What the contributor is asked to say, already rendered. */
   target: ReactNode;
   onReport: (errorCode?: string) => void;
+  /** True while there is a take (recording or recorded) that is not sent. */
+  onUnsent?: (unsent: boolean) => void;
   /**
    * Sends the take. It never retries: a failure comes back as the message to
    * show, and the contributor records again.
@@ -25,11 +56,16 @@ interface Props {
   onSubmit: (take: TakeToSend) => Promise<{ error: MessageKey } | null>;
 }
 
-export function RecorderPanel({ target, onReport, onSubmit }: Props) {
+export function RecorderPanel({ target, onReport, onUnsent, onSubmit }: Props) {
   const { t } = useLocale();
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<MessageKey | null>(null);
   const { state, recorder } = useRecorder();
+  const unsent = state.status === "recording" || state.status === "recorded";
+  useEffect(() => {
+    onUnsent?.(unsent);
+    return () => onUnsent?.(false);
+  }, [unsent, onUnsent]);
   const busy = state.status === "requesting";
   const recording = state.status === "recording";
   const attrs =
@@ -65,7 +101,9 @@ export function RecorderPanel({ target, onReport, onSubmit }: Props) {
         </p>
       )}
       {busy && <p role="status">{t("recorder.requesting")}</p>}
-      {recording && <p role="status">{t("recorder.recording")}</p>}
+      {state.status === "recording" && (
+        <RecordingIndicator startedAt={state.startedAt} />
+      )}
       {(state.status === "ready" ||
         state.status === "recording" ||
         state.status === "recorded") &&
@@ -88,12 +126,13 @@ export function RecorderPanel({ target, onReport, onSubmit }: Props) {
         {state.status === "error" && state.error === "too-short" && (
           <button
             type="button"
-            className="btn btn-primary"
+            className="btn btn-record"
             onClick={() => {
               recorder.retake();
               recorder.start();
             }}
           >
+            <span aria-hidden="true" className="record-dot" />
             {t("recorder.record")}
           </button>
         )}
@@ -109,18 +148,20 @@ export function RecorderPanel({ target, onReport, onSubmit }: Props) {
         {state.status === "ready" && (
           <button
             type="button"
-            className="btn btn-primary"
+            className="btn btn-record"
             onClick={() => recorder.start()}
           >
+            <span aria-hidden="true" className="record-dot" />
             {t("recorder.record")}
           </button>
         )}
         {recording && (
           <button
             type="button"
-            className="btn btn-primary"
+            className="btn btn-record"
             onClick={() => recorder.stop()}
           >
+            <span aria-hidden="true" className="record-square" />
             {t("recorder.stop")}
           </button>
         )}

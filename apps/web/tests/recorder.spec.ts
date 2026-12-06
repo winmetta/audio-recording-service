@@ -380,3 +380,29 @@ test("a contributor sees why a recording was sent back and records it again", as
     page.getByRole("button", { name: "Allow microphone" }),
   ).toBeVisible();
 });
+
+test("shows a timer while recording, and asks before leaving an unsent take", async ({
+  page,
+}) => {
+  await openRecorder(page);
+  await page.getByRole("button", { name: "Allow microphone" }).click();
+  await page.getByRole("button", { name: "Record", exact: true }).click();
+  const recorder = page.getByTestId("recorder");
+  await expect(recorder).toHaveAttribute("data-state", "recording");
+  await expect(recorder.getByRole("status")).toContainText("Recording");
+  await expect(recorder.getByRole("status")).toContainText(/0:0[1-9]/);
+
+  // Leaving is refused until the person agrees; declining keeps the take.
+  const messages: string[] = [];
+  page.once("dialog", (dialog) => {
+    messages.push(dialog.message());
+    void dialog.dismiss();
+  });
+  await page.getByRole("button", { name: "Back to the list" }).click();
+  expect(messages).toEqual([expect.stringContaining("will be lost")]);
+  await expect(recorder).toHaveAttribute("data-state", "recording");
+
+  page.once("dialog", (dialog) => void dialog.accept());
+  await page.getByRole("button", { name: "Back to the list" }).click();
+  await expect(page.getByTestId("recorder")).toHaveCount(0);
+});

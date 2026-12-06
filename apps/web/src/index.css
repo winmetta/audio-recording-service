@@ -76,6 +76,21 @@
     border-color: var(--danger);
     color: var(--danger);
   }
+  /* Record and Stop: red, as on most recording tools. The word stays, so colour
+     is not the only signal. */
+  .btn-record {
+    @apply text-paper shadow-sm;
+    background: var(--danger);
+  }
+  .btn-record:hover {
+    background: #8c1d18;
+  }
+  .record-dot {
+    @apply inline-block size-3 shrink-0 rounded-full bg-paper;
+  }
+  .record-square {
+    @apply inline-block size-3 shrink-0 rounded-sm bg-paper;
+  }
   .btn-danger:hover {
     background: var(--danger);
     @apply text-paper;
