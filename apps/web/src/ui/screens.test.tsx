@@ -184,15 +184,20 @@ describe("App session", () => {
     wrap(api, <App support={supported} />);
     const button = await screen.findByRole("button", { name: "Account" });
     expect(button.getAttribute("aria-expanded")).toBe("false");
+    // The header shows no role or email; they live only in the menu.
+    expect(screen.queryByText("Curator · alice@example.test")).toBeNull();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+      "Win Metta Recording",
+    );
     fireEvent.click(button);
     expect(button.getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getAllByText("Curator · alice@example.test").length).toBe(2);
+    expect(screen.getAllByText("Curator · alice@example.test").length).toBe(1);
     fireEvent.keyDown(document, { key: "Escape" });
     expect(button.getAttribute("aria-expanded")).toBe("false");
     expect(document.activeElement).toBe(button);
   });
 
-  it("uses the wide frame for the lists and curator areas, and a reading column for the recorder", async () => {
+  it("uses the wide frame on every screen after sign-in, the recorder included", async () => {
     const api = fakeApi({
       "GET /auth/get-session": {
         data: { user: { ...user, role: "contributor,curator" } },
@@ -214,7 +219,79 @@ describe("App session", () => {
       "article",
     )!;
     fireEvent.click(within(card).getByRole("button", { name: "Record" }));
-    expect(frame.classList.contains("frame-wide")).toBe(false);
+    expect(frame.classList.contains("frame-wide")).toBe(true);
+  });
+
+  describe("screen addresses", () => {
+    const lists = {
+      "GET /requests?view=mine": { data: [sampleRequest] },
+      "GET /takes/mine": { data: [] },
+      "GET /requests?view=available": { data: [] },
+      "GET /requests?view=all": { data: [] },
+      "GET /targets": { data: [] },
+      "GET /takes?status=submitted": { data: [] },
+      "GET /agreement": {
+        data: { agreement: { version: "v1", textKey: "k" }, accepted: true },
+      },
+    };
+    const as = (role: string, extra = {}) =>
+      fakeApi({
+        "GET /auth/get-session": { data: { user: { ...user, role } } },
+        ...lists,
+        ...extra,
+      });
+    const at = (path: string) => window.history.replaceState(null, "", path);
+
+    it("sends / to the record list address", async () => {
+      wrap(as("contributor"), <App support={supported} />);
+      await screen.findByTestId("requests");
+      expect(window.location.pathname).toBe("/record/list");
+    });
+
+    it("moves the address with each screen, and back to the list", async () => {
+      wrap(as("contributor"), <App support={supported} />);
+      const card = (await screen.findByText("Namo tassa bhagavato")).closest(
+        "article",
+      )!;
+      fireEvent.click(within(card).getByRole("button", { name: "Record" }));
+      expect(window.location.pathname).toBe("/record/new/r1");
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Back to the list" }),
+      );
+      expect(window.location.pathname).toBe("/record/list");
+    });
+
+    it("opens a recording screen from its address alone", async () => {
+      at("/record/new/r1");
+      wrap(as("contributor"), <App support={supported} />);
+      await screen.findByTestId("recorder");
+      expect(window.location.pathname).toBe("/record/new/r1");
+    });
+
+    it("sends a request that is not the person's back to the list", async () => {
+      at("/record/new/other");
+      wrap(as("contributor"), <App support={supported} />);
+      await screen.findByTestId("requests");
+      expect(window.location.pathname).toBe("/record/list");
+    });
+
+    it("opens a Manage form from its address, and keeps curator screens from contributors", async () => {
+      at("/manage/new-target");
+      wrap(as("curator"), <App support={supported} />);
+      await screen.findByTestId("target-form");
+      cleanup();
+      at("/manage/list");
+      wrap(as("contributor"), <App support={supported} />);
+      await screen.findByTestId("requests");
+      expect(window.location.pathname).toBe("/record/list");
+    });
+
+    it("treats an address that is not a screen as the home screen", async () => {
+      at("/nowhere/at/all");
+      wrap(as("contributor"), <App support={supported} />);
+      await screen.findByTestId("requests");
+      expect(window.location.pathname).toBe("/record/list");
+    });
   });
 
   it("shows the Chrome page instead of the app in an unsupported browser", async () => {

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useApi } from "../api/client";
 import type { ManagedRequestView, TargetOption } from "../api/types";
 import { useLocale } from "../i18n/LocaleProvider";
+import { navigate, useRoute } from "../route";
 import { ManagedRequests } from "./ManagedRequests";
 import { RequestForm } from "./RequestForm";
 import { TargetForm } from "./TargetForm";
@@ -13,7 +14,23 @@ export function ManageArea() {
   const [requests, setRequests] = useState<ManagedRequestView[] | null>(null);
   const [targets, setTargets] = useState<TargetOption[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const [form, setForm] = useState<"request" | "target" | null>(null);
+  // Which form is open is part of the address.
+  const route = useRoute();
+  const form =
+    route.name === "manage-new-request"
+      ? "request"
+      : route.name === "manage-new-target"
+        ? "target"
+        : null;
+  const setForm = (which: "request" | "target" | null) =>
+    navigate({
+      name:
+        which === "request"
+          ? "manage-new-request"
+          : which === "target"
+            ? "manage-new-target"
+            : "manage-list",
+    });
 
   const load = useCallback(async () => {
     const [r, g] = await Promise.all([

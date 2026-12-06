@@ -17,9 +17,8 @@ interface Props {
 }
 
 /**
- * The top-right account menu: who is signed in, and Sign out. The identity
- * line is also shown, muted, beside the button from 640 px up; on a phone it
- * lives only here.
+ * The top-right account menu: who is signed in (role and email, only inside
+ * the menu, not in the header), and Sign out.
  */
 export function AccountMenu({ user, onSignOut }: Props) {
   const { t } = useLocale();
@@ -49,7 +48,6 @@ export function AccountMenu({ user, onSignOut }: Props) {
 
   return (
     <div className="flex items-center gap-3">
-      <span className="hidden text-sm text-muted sm:inline">{identity}</span>
       <div className="relative" ref={root}>
         <button
           ref={button}

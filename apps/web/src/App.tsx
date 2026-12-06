@@ -1,9 +1,17 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useApi } from "./api/client";
 import { useSession } from "./api/session";
-import { areasOf, isCurator, type Area, type RequestView } from "./api/types";
+import { areasOf, isCurator, type RequestView } from "./api/types";
 import { useLocale } from "./i18n/LocaleProvider";
 import { apiReportSink } from "./report/api-sink";
+import {
+  areaOfRoute,
+  HOME,
+  isUnknownPath,
+  navigate,
+  routeOfArea,
+  useRoute,
+} from "./route";
 import { browserEnv, checkSupport, type Support } from "./recorder/support";
 import { AdminArea } from "./admin/AdminArea";
 import { ManageArea } from "./manage/ManageArea";
@@ -14,7 +22,7 @@ import { ReportDialog } from "./ui/ReportDialog";
 import { Requests } from "./ui/Requests";
 import { SignIn } from "./ui/SignIn";
 import { SiteFooter } from "./ui/SiteFooter";
-import { TakeFlow } from "./ui/TakeFlow";
+import { RecordNew } from "./ui/RecordNew";
 import { UnsupportedBrowser } from "./ui/UnsupportedBrowser";
 
 export const APP_VERSION = "0.0.0-api-connected";
@@ -31,8 +39,11 @@ export function App({ support: given }: Props = {}) {
   const support = useMemo(() => given ?? checkSupport(browserEnv()), [given]);
   const sink = useMemo(() => apiReportSink(api), [api]);
   const [signOutFailed, setSignOutFailed] = useState(false);
-  const [area, setArea] = useState<Area>("record");
-  const [taking, setTaking] = useState<RequestView | null>(null);
+  const route = useRoute();
+  const area = areaOfRoute(route);
+  // The request just opened from the list; the address alone is enough to
+  // open it again.
+  const [opened, setOpened] = useState<RequestView | null>(null);
   const [report, setReport] = useState<{
     errorCode?: string;
     requestId?: string;
@@ -40,13 +51,20 @@ export function App({ support: given }: Props = {}) {
 
   const signedIn = state.status === "in";
 
-  // Lists and curator areas use the wide frame; the recorder and the agreement
-  // keep a reading-width column.
-  const wide = signedIn && !(area === "record" && taking);
+  // Every screen after sign-in uses the wide frame and lays itself out for the
+  // width it gets; only the sign-in card stays a narrow column.
+  const wide = signedIn;
+
+  // An address that is not a screen, or a screen the person may not use,
+  // becomes the home screen.
+  useEffect(() => {
+    if (state.status !== "in") return;
+    if (isUnknownPath() || !areasOf(state.user).includes(area))
+      navigate(HOME, { replace: true });
+  }, [state, area, route]);
 
   async function signOutNow() {
-    setTaking(null);
-    setArea("record");
+    navigate(HOME, { replace: true });
     setSignOutFailed(!(await signOut()));
   }
 
@@ -84,10 +102,7 @@ export function App({ support: given }: Props = {}) {
                 type="button"
                 aria-current={area === name ? "page" : undefined}
                 className="nav-tab"
-                onClick={() => {
-                  setTaking(null);
-                  setArea(name);
-                }}
+                onClick={() => navigate(routeOfArea(name))}
               >
                 {t(`nav.${name}`)}
               </button>
@@ -104,22 +119,28 @@ export function App({ support: given }: Props = {}) {
             <UnsupportedBrowser reason={support.reason} />
           ) : state.status === "loading" ? null : state.status === "out" ? (
             <SignIn />
-          ) : area === "admin" && areasOf(state.user).includes("admin") ? (
+          ) : route.name === "admin" &&
+            areasOf(state.user).includes("admin") ? (
             <AdminArea />
           ) : area === "manage" && isCurator(state.user) ? (
             <ManageArea />
-          ) : area === "review" && isCurator(state.user) ? (
+          ) : route.name === "review-list" && isCurator(state.user) ? (
             <ReviewArea />
-          ) : taking ? (
-            <TakeFlow
-              request={taking}
-              onDone={() => setTaking(null)}
+          ) : route.name === "record-new" ? (
+            <RecordNew
+              requestId={route.requestId}
+              opened={opened}
               onReport={(errorCode, requestId) =>
                 setReport({ errorCode, requestId })
               }
             />
           ) : (
-            <Requests onOpen={setTaking} />
+            <Requests
+              onOpen={(request) => {
+                setOpened(request);
+                navigate({ name: "record-new", requestId: request.id });
+              }}
+            />
           )}
         </main>
         <SiteFooter onReport={signedIn ? () => setReport({}) : undefined} />
