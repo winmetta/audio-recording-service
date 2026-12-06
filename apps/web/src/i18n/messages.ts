@@ -69,6 +69,17 @@ export const messages = {
     "agreement.title": "Before you record",
     "agreement.draft":
       "Draft: this wording has not been reviewed by counsel or by Burmese readers. Do not use it with real volunteers.",
+    "agreement.uses-title": "What you agree to by accepting",
+    "agreement.uses-intro":
+      "You give Win Metta a licence to use your recordings. It is required to record, and it covers only this:",
+    "agreement.uses-1":
+      "Use them in Win Metta's apps and website, dictionaries and language and Pāḷi study tools, and in the teaching tools and archives of partners Win Metta chooses, for educational, religious-education, charitable and non-commercial purposes.",
+    "agreement.uses-2":
+      "Keep them private to Win Metta and its partners: they are not published for the public.",
+    "agreement.uses-3":
+      "Credit you only the way you choose below. You are not paid, and the licence stays in place if you close your account.",
+    "agreement.uses-not":
+      "Without a tick below, Win Metta will not publish your recordings for the public, use them to train speech or language models, make synthetic voices, or release them in datasets.",
     "agreement.age": "I confirm that I am 18 or older.",
     "agreement.credit": "How should we credit you?",
     "agreement.credit.anonymous": "Anonymously",
@@ -82,6 +93,8 @@ export const messages = {
       "Win Metta may use my recordings to make synthetic voices.",
     "agreement.dataset-release":
       "Win Metta may release my recordings in public datasets.",
+    "agreement.public-release":
+      "Win Metta may publish my recordings for the public under the Creative Commons BY-NC 4.0 licence: anyone may copy and use them for non-commercial purposes with credit to Win Metta. Public audio cannot be taken back from copies already made.",
     "agreement.accept": "Accept and continue",
     "agreement.none": "Recording is not open yet: no agreement is published.",
     "agreement.failed": "That could not be saved. Please try again.",

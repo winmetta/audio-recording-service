@@ -164,7 +164,7 @@ Rules:
   - **Long labels:** the agreement form's credit choice uses the vertical stack,
     `.choice-group` with `.choice-group-stacked` (done 2026-12-05).
 - Enter submits. Nothing is sent on every keystroke.
-- Optional choices that grant a use (the three optional uses in the agreement
+- Optional choices that grant a use (the four optional uses in the agreement
   form) are **never pre-ticked**, and each states plainly what it permits.
 - The agreement wording is a **draft, not legal advice**, until counsel and
   native readers have reviewed it. A screen showing it says so.

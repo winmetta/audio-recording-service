@@ -30,6 +30,7 @@ export function AgreementForm({
     modelTraining: false,
     voiceSynthesis: false,
     datasetRelease: false,
+    publicRelease: false,
   });
   const [status, setStatus] = useState<"editing" | "sending" | "failed">(
     "editing",
@@ -60,6 +61,7 @@ export function AgreementForm({
     ["modelTraining", "agreement.model-training"],
     ["voiceSynthesis", "agreement.voice-synthesis"],
     ["datasetRelease", "agreement.dataset-release"],
+    ["publicRelease", "agreement.public-release"],
   ] as const;
 
   return (
@@ -74,6 +76,22 @@ export function AgreementForm({
       <p role="note" className="font-semibold md:col-span-2">
         {t("agreement.draft")}
       </p>
+      <section
+        aria-labelledby="uses-title"
+        data-testid="required-uses"
+        className="space-y-2 md:col-span-2"
+      >
+        <h3 id="uses-title" className="font-semibold">
+          {t("agreement.uses-title")}
+        </h3>
+        <p>{t("agreement.uses-intro")}</p>
+        <ul className="list-disc space-y-1 ps-6">
+          <li>{t("agreement.uses-1")}</li>
+          <li>{t("agreement.uses-2")}</li>
+          <li>{t("agreement.uses-3")}</li>
+        </ul>
+        <p className="font-semibold">{t("agreement.uses-not")}</p>
+      </section>
       <div className="space-y-5">
         <label className="flex items-center gap-2">
           <input

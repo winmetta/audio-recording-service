@@ -32,11 +32,29 @@ describe("agreement", () => {
         modelTraining: false,
         voiceSynthesis: false,
         datasetRelease: false,
+        publicRelease: false,
       },
     });
     expect((await s.call(s.alice, "GET", "/agreement")).json.accepted).toBe(
       true,
     );
+  });
+
+  it("keeps public release separate: ticking it turns on nothing else, and a missing value is no", async () => {
+    const s = await setup();
+    const res = await s.call(s.alice, "POST", "/agreement/accept", {
+      agreementVersion: "v1",
+      ageConfirmed: true,
+      credit: "anonymous",
+      optional: { publicRelease: true },
+    });
+    expect(res.status).toBe(201);
+    expect((await s.store.getAcceptance("alice", "v1"))!.optional).toEqual({
+      modelTraining: false,
+      voiceSynthesis: false,
+      datasetRelease: false,
+      publicRelease: true,
+    });
   });
 
   it("requires the age confirmation and a display name when that credit is chosen", async () => {

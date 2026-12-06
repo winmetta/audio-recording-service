@@ -477,6 +477,7 @@ describe("AgreementForm", () => {
         modelTraining: false,
         voiceSynthesis: false,
         datasetRelease: false,
+        publicRelease: false,
       },
     });
   });
@@ -499,6 +500,9 @@ describe("AgreementForm", () => {
       target: { value: " Sayalay K " },
     });
     fireEvent.click(screen.getByLabelText(/train speech or language models/));
+    // Public release is its own choice: unticked, and not turned on by the rest.
+    const publicBox = screen.getByLabelText(/Creative Commons BY-NC 4\.0/);
+    expect((publicBox as HTMLInputElement).checked).toBe(false);
     fireEvent.click(submit);
     await waitFor(() => expect(api.calls).toHaveLength(1));
     expect(JSON.parse(api.calls[0]!.init.body as string)).toMatchObject({
@@ -508,6 +512,7 @@ describe("AgreementForm", () => {
         modelTraining: true,
         voiceSynthesis: false,
         datasetRelease: false,
+        publicRelease: false,
       },
     });
   });
@@ -527,6 +532,20 @@ describe("AgreementForm", () => {
       screen.getByRole("button", { name: "Accept and continue" }),
     );
     await screen.findByText(/could not be saved|That could not be saved/);
+  });
+
+  it("says what the required agreement covers, before the optional uses", () => {
+    open(fakeApi({}));
+    const uses = screen.getByTestId("required-uses");
+    expect(uses.textContent).toContain("What you agree to by accepting");
+    expect(uses.textContent).toContain("they are not published for the public");
+    expect(uses.textContent).toContain(
+      "Without a tick below, Win Metta will not publish your recordings for the public",
+    );
+    const optional = screen.getByText(/Optional\. Leave unticked/);
+    expect(
+      uses.compareDocumentPosition(optional) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("marks the wording as a draft", () => {

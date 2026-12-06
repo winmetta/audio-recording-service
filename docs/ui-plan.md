@@ -335,13 +335,18 @@ version. Goal: understand what they agree to, then continue.
 
 1. Heading "Before you record" and the **draft notice**, kept visible while the
    wording has not been reviewed by counsel or Burmese readers.
-2. Age confirmation.
-3. How to be credited: anonymously, with name, or with a display name (the
+2. **What you agree to by accepting** (built 2026-12-06): what the required
+   licence covers, in plain words (private to Win Metta and its partners, credit
+   as chosen, no payment), and a line saying that without a tick Win Metta will
+   not publish the recordings, train models, make synthetic voices or release
+   datasets. It is draft wording for counsel and Burmese readers.
+3. Age confirmation.
+4. How to be credited: anonymously, with name, or with a display name (the
    display-name field appears only for that choice).
-4. A clearly separated group "Optional. Leave unticked if you do not agree.",
-   with three plain checkboxes: model training, voice synthesis, dataset
-   release. Never pre-ticked.
-5. "Accept and continue".
+5. A clearly separated group "Optional. Leave unticked if you do not agree.",
+   with four plain checkboxes: model training, voice synthesis, dataset release
+   and public release under CC BY-NC 4.0 (added 2026-12-06). Never pre-ticked.
+6. "Accept and continue".
 
 **Plan:** group the form into three titled steps (age, credit, optional uses) so
 it reads as one decision at a time. Each optional use gets a one-line plain
