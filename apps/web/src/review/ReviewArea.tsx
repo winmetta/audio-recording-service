@@ -11,7 +11,9 @@ export function ReviewArea() {
   const [takes, setTakes] = useState<TakeView[] | null>(null);
   const [requests, setRequests] = useState<ManagedRequestView[]>([]);
   const [failed, setFailed] = useState(false);
-  const [notice, setNotice] = useState(false);
+  const [notice, setNotice] = useState<"saved" | "already-decided" | null>(
+    null,
+  );
 
   const load = useCallback(async () => {
     const [takeRes, requestRes] = await Promise.all([
@@ -42,15 +44,28 @@ export function ReviewArea() {
   return (
     <div className="space-y-4" data-testid="review">
       <h2 className="text-xl font-bold">{t("review.title")}</h2>
-      {notice && <p role="status">{t("review.already-decided")}</p>}
+      {notice && (
+        <p
+          role="status"
+          className={`notice ${notice === "saved" ? "notice-ok" : "notice-warn"}`}
+        >
+          {t(notice === "saved" ? "review.saved" : "review.already-decided")}
+        </p>
+      )}
       {takes.length === 0 && <p>{t("review.none")}</p>}
-      {takes.map((take) => (
+      {takes.length > 1 && (
+        <p className="text-sm text-muted">
+          {t("review.waiting")} {takes.length}
+        </p>
+      )}
+      {/* One recording at a time: listen, decide, move on. */}
+      {takes.slice(0, 1).map((take) => (
         <ReviewTake
           key={take.id}
           take={take}
           request={requests.find((r) => r.id === take.requestId) ?? null}
           onDecided={(outcome) => {
-            setNotice(outcome === "already-decided");
+            setNotice(outcome === "done" ? "saved" : outcome);
             void load();
           }}
         />

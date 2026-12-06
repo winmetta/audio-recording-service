@@ -134,20 +134,41 @@ describe("ReviewArea", () => {
       await screen.findByText("No recordings are waiting for review."),
     ).toBeTruthy();
     expect(body(api)).toEqual({ decision: "approve" });
+    expect(screen.getByRole("status").textContent).toContain("Saved.");
+  });
+
+  it("shows one recording at a time and says how many are waiting", async () => {
+    const second = {
+      ...take,
+      id: "take-2",
+      createdAt: "2026-12-05T11:00:00.000Z",
+    };
+    wrap(
+      fakeApi(
+        routes({ "GET /takes?status=submitted": { data: [take, second] } }),
+      ),
+      <ReviewArea />,
+    );
+    await screen.findByTestId("review-take");
+    expect(screen.getAllByTestId("review-take")).toHaveLength(1);
+    expect(screen.getByText("Recordings waiting: 2")).toBeTruthy();
   });
 
   it("asks for another take only with a note, and sends it trimmed", async () => {
     const api = fakeApi(routes());
     wrap(api, <ReviewArea />);
-    const ask = await screen.findByRole("button", {
-      name: "Ask for another take",
-    });
-    expect((ask as HTMLButtonElement).disabled).toBe(true);
+    // The note form stays closed until the curator chooses this decision.
+    expect(screen.queryByLabelText(/Why another take/)).toBeNull();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Ask for another take" }),
+    );
+    const send = screen.getByRole("button", { name: "Send note" });
+    expect((send as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(screen.getByLabelText(/Why another take/), {
       target: { value: "  Too quiet.  " },
     });
-    expect((ask as HTMLButtonElement).disabled).toBe(false);
-    fireEvent.click(ask);
+    expect((send as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(send);
     await screen.findByText("No recordings are waiting for review.");
     expect(body(api)).toEqual({ decision: "retake", note: "Too quiet." });
   });
