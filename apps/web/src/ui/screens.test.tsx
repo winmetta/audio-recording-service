@@ -79,6 +79,7 @@ describe("App session", () => {
     const api = fakeApi({
       "GET /auth/get-session": { data: { user } },
       "GET /requests?view=mine": { data: [] },
+      "GET /takes/mine": { data: [] },
       "GET /requests?view=available": { data: [sampleRequest] },
       "POST /auth/sign-out": { data: { success: true } },
     });
@@ -96,6 +97,7 @@ describe("App session", () => {
     const api = fakeApi({
       "GET /auth/get-session": { data: { user } },
       "GET /requests?view=mine": { data: [] },
+      "GET /takes/mine": { data: [] },
       "GET /requests?view=available": { data: [] },
       "POST /auth/sign-out": { status: 0 },
     });
@@ -116,6 +118,7 @@ describe("App session", () => {
 describe("Requests", () => {
   const lists = (extra = {}) => ({
     "GET /requests?view=mine": { data: [] },
+    "GET /takes/mine": { data: [] },
     "GET /requests?view=available": { data: [sampleRequest] },
     ...extra,
   });
@@ -148,6 +151,7 @@ describe("Requests", () => {
     const mine = { ...sampleRequest, mine: true };
     const api = fakeApi({
       "GET /requests?view=mine": { data: [mine] },
+      "GET /takes/mine": { data: [] },
       "GET /requests?view=available": { data: [] },
     });
     wrap(api, <Requests onOpen={onOpen} />);
