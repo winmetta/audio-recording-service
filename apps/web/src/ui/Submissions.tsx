@@ -44,15 +44,17 @@ export function Submissions({ requests, onOpen }: Props) {
   return (
     <section className="space-y-3" data-testid="submissions">
       <h2 className="text-xl font-bold">{t("home.submissions")}</h2>
-      {newest.map((take) => (
-        <Submission
-          key={take.id}
-          take={take}
-          request={requests.find((r) => r.id === take.requestId) ?? null}
-          latest={latestFor.get(take.requestId) === take.id}
-          onOpen={onOpen}
-        />
-      ))}
+      <div className="card-grid">
+        {newest.map((take) => (
+          <Submission
+            key={take.id}
+            take={take}
+            request={requests.find((r) => r.id === take.requestId) ?? null}
+            latest={latestFor.get(take.requestId) === take.id}
+            onOpen={onOpen}
+          />
+        ))}
+      </div>
     </section>
   );
 }

@@ -40,7 +40,9 @@ export function App({ support: given }: Props = {}) {
 
   const signedIn = state.status === "in";
 
-  const wide = signedIn && area !== "record";
+  // Lists and curator areas use the wide frame; the recorder and the agreement
+  // keep a reading-width column.
+  const wide = signedIn && !(area === "record" && taking);
 
   async function signOutNow() {
     setTaking(null);

@@ -42,9 +42,15 @@ content, then the report link.
   after the content.
 - A skip link ("Skip to content") as the first focusable item (decided
   2026-12-05).
-- Column: 576 px for contributor screens. **Curator and admin screens use a
-  wider column** (decided 2026-12-05), about 960 px, with two columns where it
-  helps (Review). The header and tabs align to the same width on those screens.
+- Column (decided 2026-12-05): every signed-in list screen uses the **wide
+  column**, about 960 px: the Record home, Manage requests, Review and Admin.
+  Request and take cards sit in a grid, one column on a phone and two from 768
+  px. Only the recorder and the agreement keep a 576 px reading column, so the
+  text being recorded stays easy to read. Sign-in is a narrow card. The header
+  and tabs align to the frame width.
+- Footer links carry an outline icon before their words (a speech bubble for the
+  report link, an arrow leaving a box for app.winmetta.org), decorative and
+  hidden from screen readers.
 
 ## 0b. Account menu and profile
 
@@ -160,9 +166,10 @@ One rule set, so each screen's notes only list exceptions.
   - below 640 px: phone. One column, full-width cards, header holds logo, short
     title and the account button only.
   - 640 px and up: tablet and small laptop. The identity line shows in the
-    header. Content stays in the 576 px column for contributor screens.
-  - 960 px and up: wide. Curator and admin screens use the wider column, and
-    Review shows two columns.
+    header. Card lists use two columns from 768 px.
+  - 960 px and up: the wide frame is full width (960 px) on every list screen,
+    and Review will show two columns (planned, not built yet). The recorder and
+    the agreement stay in the 576 px reading column.
 - **One reading order.** On a phone a two-column screen stacks in the order a
   person needs it: Review is target, audio, facts, then the decision. Visual
   order never differs from tab and screen-reader order.

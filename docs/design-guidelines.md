@@ -90,8 +90,11 @@ Rules:
 
 ## 4. Spacing and layout
 
-- The app is a **single column**, `mx-auto max-w-xl` (576 px), with `p-6` and
-  `space-y-6` between its children.
+- The page frame is `.frame` (`mx-auto max-w-xl`, 576 px) with `p-6` and
+  `space-y-6` between its children. `.frame-wide` (60rem, 960 px) is used for
+  every signed-in list screen; the recorder and the agreement keep the 576 px
+  reading column. Cards in a list use `.card-grid`: one column on a phone, two
+  from 768 px.
 - Inside a screen, use `space-y-4` between sections and `space-y-3` or
   `space-y-2` inside a card or form. A row of items is `flex flex-wrap` with
   `gap-2` or `gap-3`.
@@ -102,9 +105,8 @@ Rules:
   with long Burmese text.
 - Controls are at least 44 px tall and wide. **Gap:** `.btn` is `py-2` (about 40
   px) and text actions have no minimum size. Raise both to `min-h-11`.
-- **Gap:** the 576 px column is narrow on a desktop curator review screen
-  (audio, details and note side by side would help). Decide whether Review and
-  Manage may use a wider column.
+- Resolved 2026-12-05: curator, admin and list screens use the wider frame (see
+  above). Review's two-column layout is still to build.
 
 ## 5. Buttons and actions
 
@@ -346,8 +348,7 @@ most:
 2. A destructive button variant, and a navigation look that is not a button.
 3. One rule for `bg-sand` and `bg-sky` on cards.
 4. Minimum control size and a global focus ring.
-5. A wider column for the curator screens.
-6. Status chips for take states, drawn as words with a symbol, not as pills (the
+5. Status chips for take states, drawn as words with a symbol, not as pills (the
    org guide forbids pills for facts).
 
 ## 17. First pass applied (2026-12-05, unreviewed)
@@ -371,6 +372,8 @@ borrow the platform look. Done in `apps/web/src/index.css` and the components:
   ellipsis), not a pill.
 - **Fields:** `.field` with a visible 3:1 border and a 44 px minimum height.
 - **Reduced motion** is honoured.
+- **Icons:** `ui/icons.tsx` holds the outline icons (24 px grid, 2 px stroke,
+  round ends, decorative); footer links use them before their words.
 - **Choices:** `.choice-group` and `.choice` joined buttons replace radio
   buttons (report popup); see §6.
 

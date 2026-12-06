@@ -88,6 +88,10 @@
     text-underline-offset: 0.2em;
   }
 
+  .text-action svg {
+    @apply size-5 shrink-0;
+  }
+
   /* Navigation between areas: tabs, not buttons. */
   .nav-tabs {
     @apply flex flex-wrap gap-1 border-b border-stone;
@@ -146,7 +150,7 @@
     color: var(--brand-strong);
   }
 
-  /* Page frame: the contributor column, and the wider one for curator and
+  /* Page frame: the reading column, and the wider one for lists and curator and
      admin screens. */
   .frame {
     @apply mx-auto max-w-xl;
@@ -202,5 +206,10 @@
   }
   .choice-mark:empty {
     @apply hidden;
+  }
+
+  /* Cards in a list: one column on a phone, two from 48 rem. */
+  .card-grid {
+    @apply grid gap-4 md:grid-cols-2;
   }
 }

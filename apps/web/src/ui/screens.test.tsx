@@ -192,12 +192,12 @@ describe("App session", () => {
     expect(document.activeElement).toBe(button);
   });
 
-  it("uses the wide frame for curator areas and the narrow one for Record", async () => {
+  it("uses the wide frame for the lists and curator areas, and a reading column for the recorder", async () => {
     const api = fakeApi({
       "GET /auth/get-session": {
         data: { user: { ...user, role: "contributor,curator" } },
       },
-      "GET /requests?view=mine": { data: [] },
+      "GET /requests?view=mine": { data: [sampleRequest] },
       "GET /takes/mine": { data: [] },
       "GET /requests?view=available": { data: [] },
       "GET /requests?view=managed": { data: [] },
@@ -206,9 +206,15 @@ describe("App session", () => {
     const { container } = wrap(api, <App support={supported} />);
     await screen.findByTestId("requests");
     const frame = container.querySelector(".frame")!;
-    expect(frame.classList.contains("frame-wide")).toBe(false);
+    expect(frame.classList.contains("frame-wide")).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Manage requests" }));
     expect(frame.classList.contains("frame-wide")).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Record" }));
+    const card = (await screen.findByText("Namo tassa bhagavato")).closest(
+      "article",
+    )!;
+    fireEvent.click(within(card).getByRole("button", { name: "Record" }));
+    expect(frame.classList.contains("frame-wide")).toBe(false);
   });
 
   it("shows the Chrome page instead of the app in an unsupported browser", async () => {

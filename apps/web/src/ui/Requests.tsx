@@ -61,32 +61,36 @@ export function Requests({ onOpen }: Props) {
       <section className="space-y-3">
         <h2 className="text-xl font-bold">{t("home.mine")}</h2>
         {mine.length === 0 && <p>{t("home.none-mine")}</p>}
-        {mine.map((request) => (
-          <RequestCard key={request.id} request={request}>
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => onOpen(request)}
-            >
-              {t("home.record")}
-            </button>
-          </RequestCard>
-        ))}
+        <div className="card-grid">
+          {mine.map((request) => (
+            <RequestCard key={request.id} request={request}>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => onOpen(request)}
+              >
+                {t("home.record")}
+              </button>
+            </RequestCard>
+          ))}
+        </div>
       </section>
       <section className="space-y-3">
         <h2 className="text-xl font-bold">{t("home.available")}</h2>
         {available.length === 0 && <p>{t("home.none-available")}</p>}
-        {available.map((request) => (
-          <RequestCard key={request.id} request={request}>
-            <button
-              type="button"
-              className="btn btn-outline"
-              onClick={() => void claim(request.id)}
-            >
-              {t("home.claim")}
-            </button>
-          </RequestCard>
-        ))}
+        <div className="card-grid">
+          {available.map((request) => (
+            <RequestCard key={request.id} request={request}>
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={() => void claim(request.id)}
+              >
+                {t("home.claim")}
+              </button>
+            </RequestCard>
+          ))}
+        </div>
       </section>
     </div>
   );
