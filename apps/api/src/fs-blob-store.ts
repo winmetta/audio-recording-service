@@ -1,4 +1,4 @@
-import { mkdir, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join, resolve, sep } from "node:path";
 import type { BlobStore } from "./ports.js";
 
@@ -28,6 +28,13 @@ export function createFsBlobStore(root: string): BlobStore {
     async remove(key) {
       await rm(pathFor(key), { force: true });
     },
+    async get(key) {
+      try {
+        return new Uint8Array(await readFile(pathFor(key)));
+      } catch {
+        return null;
+      }
+    },
   };
 }
 
@@ -43,6 +50,9 @@ export function createMemoryBlobStore(): BlobStore & { keys(): string[] } {
     },
     async remove(key) {
       blobs.delete(key);
+    },
+    async get(key) {
+      return blobs.get(key) ?? null;
     },
     keys: () => [...blobs.keys()],
   };

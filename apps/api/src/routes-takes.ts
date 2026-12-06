@@ -109,9 +109,9 @@ takeRoutes.post(
       if (!result.created) {
         // A repeat of the same submission: drop the copy we just wrote.
         await blobs.remove(take.blobKey);
-        return c.json(publicTake(result.take), 200);
+        return c.json(ownerView(result.take), 200);
       }
-      return c.json(publicTake(result.take), 201);
+      return c.json(ownerView(result.take), 201);
     } catch (error) {
       await blobs.remove(take.blobKey).catch(() => {});
       throw error;
@@ -120,12 +120,20 @@ takeRoutes.post(
 );
 
 /** Never exposes the blob key or other people's data. */
-function publicTake(take: Take) {
+export function publicTake(take: Take) {
   const { blobKey: _blobKey, idempotencyKey: _key, ...rest } = take;
   return rest;
 }
 
+/** What the contributor sees of their own take: the decision and its note, not which curator made it. */
+function ownerView(take: Take) {
+  const { decision, ...rest } = publicTake(take);
+  return decision
+    ? { ...rest, decision: { at: decision.at, note: decision.note } }
+    : rest;
+}
+
 takeRoutes.get("/takes/mine", async (c) => {
   const takes = await c.var.deps.store.listTakesByUser(c.var.principal.userId);
-  return c.json(takes.map(publicTake));
+  return c.json(takes.map(ownerView));
 });

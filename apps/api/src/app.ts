@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { agreementRoutes } from "./routes-agreement.js";
 import { reportRoutes } from "./routes-reports.js";
 import { requestRoutes } from "./routes-requests.js";
+import { reviewRoutes } from "./routes-review.js";
 import { takeRoutes } from "./routes-takes.js";
 import { devRoutes } from "./routes-dev.js";
 import { invitationRoutes } from "./routes-invitations.js";
@@ -26,6 +27,7 @@ export function createApp(deps: Deps) {
   app.route("/", requestRoutes);
   app.route("/", agreementRoutes);
   app.route("/", takeRoutes);
+  app.route("/", reviewRoutes);
   app.route("/", invitationRoutes);
   app.route("/", reportRoutes);
   app.onError((error, c) => {

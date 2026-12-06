@@ -31,10 +31,13 @@ export interface ApiClient {
   ): Promise<ApiResult<T>>;
 }
 
+/** The browser address of an API route, for an element that loads it itself (an audio player). */
+export const apiUrl = (path: string) => `/api${path}`;
+
 export const fetchApi: ApiClient = {
   async request<T>(path: string, init: ApiRequestInit = {}) {
     try {
-      const res = await fetch(`/api${path}`, {
+      const res = await fetch(apiUrl(path), {
         method: init.method ?? "GET",
         headers: init.headers,
         body: init.body,

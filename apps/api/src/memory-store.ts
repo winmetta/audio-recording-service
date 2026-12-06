@@ -7,7 +7,12 @@ import type {
   Take,
   Target,
 } from "./domain.js";
-import type { ClaimResult, ReleaseResult, Store } from "./ports.js";
+import type {
+  ClaimResult,
+  DecideResult,
+  ReleaseResult,
+  Store,
+} from "./ports.js";
 
 /** In-memory Store for tests and local development; resets when the process ends. */
 export function createMemoryStore(): Store {
@@ -104,6 +109,23 @@ export function createMemoryStore(): Store {
     },
     async listTakesByUser(userId) {
       return [...takes.values()].filter((t) => t.userId === userId).map(copy);
+    },
+    async getTake(id) {
+      const found = takes.get(id);
+      return found ? copy(found) : null;
+    },
+    async listTakes({ status }) {
+      return [...takes.values()]
+        .filter((t) => status === undefined || t.status === status)
+        .map(copy);
+    },
+    async decideTake(id, status, decision): Promise<DecideResult> {
+      const take = takes.get(id);
+      if (!take) return "not-found";
+      if (take.status !== "submitted") return "already-decided";
+      take.status = status;
+      take.decision = copy(decision);
+      return "decided";
     },
 
     async putInvitation(invitation) {

@@ -62,8 +62,24 @@ export interface Take {
   blobKey: string;
   agreementVersion: string;
   idempotencyKey: string;
-  status: "submitted";
+  status: TakeStatus;
+  /** Set once a curator has decided. */
+  decision?: TakeDecision;
   createdAt: string;
+}
+
+/**
+ * Pilot review (proposal §5): one curator's decision settles a take, and a
+ * curator may decide on their own take. "approved" is not publication: there
+ * is no catalog yet.
+ */
+export type TakeStatus = "submitted" | "approved" | "needs-retake";
+
+export interface TakeDecision {
+  by: string;
+  at: string;
+  /** Required with "needs-retake": the contributor is told why. */
+  note?: string;
 }
 
 export interface Agreement {

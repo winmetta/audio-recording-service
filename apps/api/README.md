@@ -57,7 +57,10 @@ machine only. Stop it with Ctrl-C. Recordings are written to `apps/api/data/`
 | `GET /agreement`, `POST /agreement/accept` | signed in | Read the current agreement, accept it (age confirmation, credit choice, separate optional choices that default to no). |
 | `PUT /agreement` | admin | Publish a new agreement version; everyone must accept it again. |
 | `POST /requests/:id/takes` | assigned, claimant or curator | Upload one WebM/Opus take as the raw body. |
-| `GET /takes/mine` | signed in | My takes (metadata only). |
+| `GET /takes/mine` | signed in | My takes (metadata only), with the status and, once decided, the date and the note, but not which curator decided. |
+| `GET /takes?status=submitted\|approved\|needs-retake` | curator | The review queue (default `submitted`), oldest first. Metadata only. |
+| `GET /takes/:id/audio` | curator | The original recording, `private, no-store` and `nosniff`. |
+| `POST /takes/:id/decision` | curator | `{ "decision": "approve" }` or `{ "decision": "retake", "note": "..." }` (a note is required). A take is decided once; a second decision gets 409. |
 | `POST /api/auth/sign-in/magic-link`, `GET /api/auth/magic-link/verify`, `GET /api/auth/get-session`, `POST /api/auth/sign-out` | anyone | Better Auth's own endpoints. A link is emailed only to an existing user or a valid invitation; everyone gets the same answer. |
 | `POST /invitations`, `GET /invitations`, `DELETE /invitations/:id` | admin | Invite by email and role (expires in 1 to 30 days, 7 by default), list, cancel. A resend is a new invitation. |
 | `POST /reports` | signed in | "Report a problem or suggestion". |
@@ -82,9 +85,15 @@ the details, never the internals.
   record again.
 - **Blob first, record last.** If the database write fails, the stored file is
   removed, so no record points at a missing file and no orphan is left.
-- **Private audio.** There is no endpoint that returns a recording, and the blob
-  location never appears in a response. Curator listening comes with the review
-  stage.
+- **Private audio.** Only a curator can fetch a recording
+  (`GET /takes/:id/audio`); an admin alone cannot, and a contributor hears their
+  own take only in the browser before sending it. The blob location never
+  appears in a response, and the audio is never cached.
+- **Pilot review** (proposal §5). One curator's decision settles a take, and a
+  curator may decide on their own take. "Approved" is not publication: there is
+  no catalog yet, and no processing, review cycles, unpublishing or comments.
+  The decision is a single conditional write, so two curators racing get one
+  winner and a 409.
 - **Reports** carry no audio. The reporter is always the signed-in user, never
   a body field.
 

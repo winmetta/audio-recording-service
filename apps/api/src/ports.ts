@@ -6,6 +6,8 @@ import type {
   RecordingRequest,
   StoredReport,
   Take,
+  TakeDecision,
+  TakeStatus,
   Target,
 } from "./domain.js";
 import type { DevInbox } from "./mailer.js";
@@ -21,10 +23,13 @@ export interface BlobStore {
   exists(key: string): Promise<boolean>;
   /** Removes a blob that never got a database record. */
   remove(key: string): Promise<void>;
+  /** The stored bytes, or null when there is no such blob. */
+  get(key: string): Promise<Uint8Array | null>;
 }
 
 export type ClaimResult =
   "claimed" | "not-found" | "closed" | "full" | "already-claimed";
+export type DecideResult = "decided" | "not-found" | "already-decided";
 export type ReleaseResult = "released" | "not-found" | "not-claimed";
 
 /**
@@ -59,6 +64,17 @@ export interface Store {
   /** Returns the existing take when the same user repeats an idempotency key. */
   createTake(take: Take): Promise<{ take: Take; created: boolean }>;
   listTakesByUser(userId: string): Promise<Take[]>;
+  getTake(id: string): Promise<Take | null>;
+  listTakes(filter: { status?: TakeStatus }): Promise<Take[]>;
+  /**
+   * Records a curator's decision on a take that is still "submitted", in one
+   * atomic step (a database implements it as a conditional write on the status).
+   */
+  decideTake(
+    id: string,
+    status: "approved" | "needs-retake",
+    decision: TakeDecision,
+  ): Promise<DecideResult>;
 
   putInvitation(invitation: Invitation): Promise<void>;
   listInvitations(): Promise<Invitation[]>;
