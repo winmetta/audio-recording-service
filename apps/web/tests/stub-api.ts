@@ -18,6 +18,8 @@ interface Options {
   agreementAccepted?: boolean;
   /** Status the take upload answers with. */
   takeStatus?: number;
+  /** The signed-in user's own takes, as GET /takes/mine answers. */
+  myTakes?: unknown[];
   /** What the dev inbox holds. */
   emails?: unknown[];
 }
@@ -119,6 +121,8 @@ export async function stubApi(page: Page, options: Options = {}) {
         });
         return json(route, captured.requests.at(-1), 201);
       }
+      case "GET /api/takes/mine":
+        return json(route, state.myTakes ?? []);
       case "GET /api/requests?view=mine":
         return json(route, state.claimed ? [view(true)] : []);
       case "GET /api/requests?view=available":

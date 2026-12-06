@@ -310,3 +310,30 @@ test("a contributor sees no Manage area", async ({ page }) => {
     page.getByRole("button", { name: "Manage requests" }),
   ).toHaveCount(0);
 });
+
+test("a contributor sees why a recording was sent back and records it again", async ({
+  page,
+}) => {
+  await stubApi(page, {
+    signedIn: true,
+    claimed: true,
+    agreementAccepted: true,
+    myTakes: [
+      {
+        id: "t1",
+        requestId: "r1",
+        status: "needs-retake",
+        createdAt: "2026-12-05T10:00:00.000Z",
+        decision: { at: "2026-12-05T11:00:00.000Z", note: "Too quiet." },
+      },
+    ],
+  });
+  await page.goto("/");
+  const card = page.getByTestId("submission");
+  await expect(card).toContainText("Please record this again");
+  await expect(card).toContainText("Too quiet.");
+  await card.getByRole("button", { name: "Record again" }).click();
+  await expect(
+    page.getByRole("button", { name: "Allow microphone" }),
+  ).toBeVisible();
+});

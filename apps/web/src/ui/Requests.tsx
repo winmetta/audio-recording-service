@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useApi } from "../api/client";
 import type { RequestView } from "../api/types";
 import { useLocale } from "../i18n/LocaleProvider";
+import { Submissions } from "./Submissions";
 import { TargetText } from "./TargetText";
 
 interface Props {
@@ -47,6 +48,7 @@ export function Requests({ onOpen }: Props) {
   return (
     <div className="space-y-8" data-testid="requests">
       {error === "claim" && <p role="alert">{t("home.claim-failed")}</p>}
+      <Submissions requests={mine} onOpen={onOpen} />
       <section className="space-y-3">
         <h2 className="text-xl font-bold">{t("home.mine")}</h2>
         {mine.length === 0 && <p>{t("home.none-mine")}</p>}

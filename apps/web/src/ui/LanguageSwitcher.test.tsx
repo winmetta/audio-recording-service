@@ -20,6 +20,7 @@ const signedIn = {
     data: { user: { id: "u", email: "a@example.test" } },
   },
   "GET /requests?view=mine": { data: [] },
+  "GET /takes/mine": { data: [] },
   "GET /requests?view=available": { data: [] },
 };
 

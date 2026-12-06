@@ -67,6 +67,7 @@ describe("review navigation", () => {
       data: { user: { id: "u", email: "a@example.test", role } },
     },
     "GET /requests?view=mine": { data: [] },
+    "GET /takes/mine": { data: [] },
     "GET /requests?view=available": { data: [] },
     "GET /requests?view=all": { data: [] },
     "GET /targets": { data: [] },

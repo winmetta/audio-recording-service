@@ -120,3 +120,12 @@ export interface TakeView {
   status: "submitted" | "approved" | "needs-retake";
   createdAt: string;
 }
+
+/** A contributor's own take, with the curator's decision once there is one (never who decided). */
+export interface MyTake {
+  id: string;
+  requestId: string;
+  status: "submitted" | "approved" | "needs-retake";
+  createdAt: string;
+  decision?: { at: string; note?: string };
+}
