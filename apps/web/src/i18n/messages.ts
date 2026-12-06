@@ -21,6 +21,14 @@ export const messages = {
     "signin.too-many":
       "Too many tries. Please wait a few minutes and try again.",
     "signin.failed": "The link could not be requested. Please try again.",
+    "signin.email-placeholder": "name@example.com",
+    "signin.help":
+      "Check that you typed the email address your invitation was sent to. Not invited yet?",
+    "signin.contact": "Contact Win Metta",
+    "signin.sent-to": "Link sent to",
+    "signin.different": "Use a different address",
+    "signin.resend": "Send the link again",
+    "signin.resend-wait": "You can ask for another link in a moment.",
     "signin.out": "Sign out",
     "signin.out-failed":
       "Could not sign out. You may still be signed in. Please try again.",
@@ -180,6 +188,10 @@ export const messages = {
     "script.Latn": "Latin",
     "script.Mymr": "Myanmar",
     "app.title": "Win Metta recording",
+    "app.skip": "Skip to content",
+    "account.menu": "Account",
+    "account.signed-in-as": "Signed in as",
+    "footer.site": "app.winmetta.org",
     "recorder.target": "Please say",
     "recorder.allowMic": "Allow microphone",
     "recorder.record": "Record",

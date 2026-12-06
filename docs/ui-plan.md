@@ -1,8 +1,13 @@
 # UI plan, screen by screen
 
-Status: **draft, maintainer's first answers folded in 2026-12-05 (§13).**
-Nothing here is built. It plans the redesign of each screen on top of the rules
-in [design-guidelines.md](design-guidelines.md). The first pass (guidelines §17)
+Status: **draft, maintainer's first answers folded in 2026-12-05 (§13).** Built
+so far (2026-12-05, unreviewed): the shell (skip link, header, account menu with
+sign out, footer, wide frame for curator and admin areas) and the sign-in
+screen. Not built yet: the Profile screen and user names (the account menu has
+no Profile item and shows the email, because the API has no full name yet), the
+identity line shows role and email, and the footer has no draft notice. It plans
+the redesign of each screen on top of the rules in
+[design-guidelines.md](design-guidelines.md). The first pass (guidelines §17)
 only restyled the screens through shared classes; this plan is the actual design
 of each one.
 
@@ -193,7 +198,7 @@ invitation. One goal: get a sign-in link.
 
 **Content in order:**
 
-1. Logo and "Win Metta recording".
+1. "Win Metta recording" with the logo, in the page header above the card.
 2. Heading "Sign in" and one sentence: recording is by invitation, and we email
    a one-time link.
 3. Email field with a visible label and a placeholder example.
@@ -203,8 +208,8 @@ invitation. One goal: get a sign-in link.
    invited yet? Contact Win Metta" with the contact address
    `recording@winmetta.org` as a mail link (_new_, decided 2026-12-05).
 
-**Layout:** one centred card on a calm page, narrower than the app column, the
-logo above the heading.
+**Layout:** one centred card on a calm page, narrower than the app column. The
+logo is in the page header, not repeated in the card.
 
 **Components:** `.card`, `.field`, `.btn-primary`, `.notice-ok` and
 `.notice-error`, `.text-action`.

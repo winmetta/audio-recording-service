@@ -142,6 +142,24 @@ Rules:
   native `required` attribute.
 - Text fields: `w-full rounded border p-2`. **Gap:** add a visible
   `focus-visible` style, a 3:1 border and a `min-h-11`.
+- **Never use the browser's plain radio buttons** (`<input type="radio">`): the
+  circles are small and hard to hit on a phone, and they look different on every
+  system (decided 2026-12-05). Pick one of these instead, the same way the
+  platform does:
+  - **Two or three short options:** joined choice buttons, `.choice-group` with
+    `.choice` buttons and `aria-pressed`, inside a `role="group"` that has a
+    visible label. Each is at least 44 px tall, wraps instead of overflowing,
+    and the selected one shows a check mark as well as its colour. Example: "A
+    problem" and "A suggestion" in the report popup.
+  - **Four or more options, or long labels:** a native `<select class="field">`
+    (the phone opens its own picker). A short list that should stay visible,
+    such as lessons, may use a vertical stack of the same `.choice` buttons with
+    start-aligned text that may wrap.
+  - **On or off:** a checkbox with a 44 px label, or a switch, never two radios
+    for yes and no.
+  - **Gap:** the agreement form's credit choice (anonymously, with my name, with
+    a display name) still uses radios and needs the vertical stack of choice
+    buttons, since its labels are long. Do it with the agreement screen.
 - Enter submits. Nothing is sent on every keystroke.
 - Optional choices that grant a use (the three optional uses in the agreement
   form) are **never pre-ticked**, and each states plainly what it permits.
@@ -184,8 +202,9 @@ Rules:
 
 ## 9. Navigation
 
-- The header holds the app title, the language switcher (hidden while only
-  English ships) and Sign out.
+- The header holds the logo and app title, the language switcher (hidden while
+  only English ships) and the account menu, which holds Sign out. A skip link is
+  the first focusable item and the footer holds the report link.
 - Roles decide the areas, in this order: **Record** (every volunteer), **Manage
   requests** and **Review** (curators), **Admin** (admins: invitations, reports
   and the agreement version; admins get no audio access).
@@ -352,6 +371,8 @@ borrow the platform look. Done in `apps/web/src/index.css` and the components:
   ellipsis), not a pill.
 - **Fields:** `.field` with a visible 3:1 border and a 44 px minimum height.
 - **Reduced motion** is honoured.
+- **Choices:** `.choice-group` and `.choice` joined buttons replace radio
+  buttons (report popup); see §6.
 
 Still open: destructive button use, a wider curator layout, Burmese line-height
 and font check, loading states, the leave-while-recording warning, and the

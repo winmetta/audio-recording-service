@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -44,6 +45,45 @@ describe("SignIn", () => {
     await screen.findByText(/If this address has been invited/);
     const body = JSON.parse(api.calls[0]!.init.body as string);
     expect(body).toEqual({ email: "Alice@Example.test", callbackURL: "/" });
+  });
+
+  it("shows help for a mistyped address with the contact mailbox", () => {
+    wrap(fakeApi({}), <SignIn />);
+    const link = screen.getByRole("link", { name: "Contact Win Metta" });
+    expect(link.getAttribute("href")).toBe("mailto:recording@winmetta.org");
+    expect(
+      screen.getByText(/Check that you typed the email address/),
+    ).toBeTruthy();
+  });
+
+  it("keeps the address visible after sending, lets the person change it, and offers a resend after a wait", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const api = fakeApi({ [route]: { data: { status: true } } });
+      wrap(api, <SignIn />);
+      fireEvent.change(screen.getByLabelText("Email address"), {
+        target: { value: "alice@example.test" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Email me a link" }));
+      await screen.findByText("alice@example.test");
+      expect(screen.getByText(/ask for another link in a moment/)).toBeTruthy();
+      expect(
+        screen.queryByRole("button", { name: "Send the link again" }),
+      ).toBeNull();
+      await vi.advanceTimersByTimeAsync(30_000);
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Send the link again" }),
+      );
+      await waitFor(() => expect(api.calls).toHaveLength(2));
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Use a different address" }),
+      );
+      expect(
+        (screen.getByLabelText("Email address") as HTMLInputElement).value,
+      ).toBe("alice@example.test");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("says when there were too many tries, and when it failed", async () => {
@@ -88,6 +128,7 @@ describe("App session", () => {
     expect(
       screen.getByRole("button", { name: /Report a problem/ }),
     ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Account" }));
     fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
     await screen.findByTestId("sign-in");
     expect(api.calls.some((c) => c.path === "/auth/sign-out")).toBe(true);
@@ -102,9 +143,72 @@ describe("App session", () => {
       "POST /auth/sign-out": { status: 0 },
     });
     wrap(api, <App support={supported} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Sign out" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Account" }));
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
     await screen.findByText(/Could not sign out/);
     expect(screen.queryByTestId("sign-in")).toBeNull();
+  });
+
+  it("has a skip link first, and a footer with the report link", async () => {
+    const api = fakeApi({
+      "GET /auth/get-session": { data: { user } },
+      "GET /requests?view=mine": { data: [] },
+      "GET /takes/mine": { data: [] },
+      "GET /requests?view=available": { data: [] },
+    });
+    wrap(api, <App support={supported} />);
+    await screen.findByTestId("requests");
+    const skip = screen.getByRole("link", { name: "Skip to content" });
+    expect(skip.getAttribute("href")).toBe("#content");
+    expect(document.getElementById("content")).toBeTruthy();
+    const footer = screen.getByRole("contentinfo");
+    expect(
+      within(footer)
+        .getByRole("link", { name: "app.winmetta.org" })
+        .getAttribute("href"),
+    ).toBe("https://app.winmetta.org");
+    expect(
+      within(footer).getByRole("button", { name: /Report a problem/ }),
+    ).toBeTruthy();
+  });
+
+  it("opens the account menu with the role and email, and closes it with Escape", async () => {
+    const api = fakeApi({
+      "GET /auth/get-session": {
+        data: { user: { ...user, role: "contributor,curator" } },
+      },
+      "GET /requests?view=mine": { data: [] },
+      "GET /takes/mine": { data: [] },
+      "GET /requests?view=available": { data: [] },
+    });
+    wrap(api, <App support={supported} />);
+    const button = await screen.findByRole("button", { name: "Account" });
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(button);
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getAllByText("Curator · alice@example.test").length).toBe(2);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(button);
+  });
+
+  it("uses the wide frame for curator areas and the narrow one for Record", async () => {
+    const api = fakeApi({
+      "GET /auth/get-session": {
+        data: { user: { ...user, role: "contributor,curator" } },
+      },
+      "GET /requests?view=mine": { data: [] },
+      "GET /takes/mine": { data: [] },
+      "GET /requests?view=available": { data: [] },
+      "GET /requests?view=managed": { data: [] },
+      "GET /targets": { data: [] },
+    });
+    const { container } = wrap(api, <App support={supported} />);
+    await screen.findByTestId("requests");
+    const frame = container.querySelector(".frame")!;
+    expect(frame.classList.contains("frame-wide")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Manage requests" }));
+    expect(frame.classList.contains("frame-wide")).toBe(true);
   });
 
   it("shows the Chrome page instead of the app in an unsupported browser", async () => {

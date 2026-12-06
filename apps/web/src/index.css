@@ -145,4 +145,62 @@
   .status-todo {
     color: var(--brand-strong);
   }
+
+  /* Page frame: the contributor column, and the wider one for curator and
+     admin screens. */
+  .frame {
+    @apply mx-auto max-w-xl;
+  }
+  .frame-wide {
+    max-width: 60rem;
+  }
+
+  /* Skip link: the first focusable item, visible only when focused. */
+  .skip-link {
+    @apply sr-only;
+  }
+  .skip-link:focus {
+    @apply not-sr-only fixed start-4 top-4 z-50 rounded-full bg-ink px-5 py-3 font-semibold text-paper;
+  }
+  #content:focus {
+    outline: none;
+  }
+
+  /* Account menu: initials in a circle (nothing is uploaded), and a panel. */
+  .account-button {
+    @apply inline-flex size-11 cursor-pointer items-center justify-center rounded-full border border-brand bg-sky font-semibold text-brand-strong transition-colors hover:bg-sky-strong;
+  }
+  .account-panel {
+    @apply absolute end-0 top-full z-40 mt-2 w-72 max-w-[calc(100vw-3rem)] space-y-1 rounded-2xl border border-stone bg-paper p-4;
+    box-shadow: var(--shadow);
+  }
+
+  /* The report popup: centred, up to 36 rem, a 1 rem margin on a phone, over
+     a dimmed page (same look as the platform feedback dialog). */
+  .report-dialog {
+    @apply m-auto max-h-[calc(100dvh-2rem)] w-[min(36rem,calc(100%-2rem))] overflow-y-auto rounded-2xl border border-stone bg-paper p-6 text-ink;
+    box-shadow: var(--shadow);
+  }
+  .report-dialog::backdrop {
+    background: rgb(18 18 16 / 0.45);
+  }
+
+  /* Choose one of two or three short options: joined buttons with
+     aria-pressed, 44 px tall, wrapping rather than overflowing on a phone.
+     The selected one has a check mark, so colour is not the only signal. */
+  .choice-group {
+    @apply inline-flex max-w-full flex-wrap gap-1 rounded-3xl bg-sand p-1;
+  }
+  .choice {
+    @apply inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-transparent px-4 font-medium text-ink transition-colors hover:bg-paper/70;
+  }
+  .choice[aria-pressed="true"] {
+    @apply border-brand bg-paper font-semibold text-brand-strong shadow-sm;
+  }
+  .choice-mark {
+    @apply inline-block w-4 text-center;
+  }
+  .choice-mark:empty {
+    @apply hidden;
+  }
 }
