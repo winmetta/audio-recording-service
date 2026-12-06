@@ -254,7 +254,12 @@ each take. Drafting principles:
   later as a batch release of only the recordings with that choice, once there is
   enough data to be worth releasing (§9). The choice is stored with each take
   when it is sent (a consent snapshot), and any use of a recording first checks
-  that exact choice. CC BY is the alternative if broader reuse is wanted.
+  that exact choice. A volunteer may change their choices later; a change
+  applies only to recordings sent after it, and recordings already sent keep the
+  choices they were sent with (decided 2026-12-06). Unticking does not remove
+  earlier recordings: that is a removal request, handled below. The agreement
+  and the Your choices screen say so. CC BY is the alternative if broader
+  reuse is wanted.
 * **Survives account closure.** The licence does not end when the volunteer
   closes their account, stops volunteering, or withdraws consent for future
   recordings. Removal is handled as described below, not automatically.

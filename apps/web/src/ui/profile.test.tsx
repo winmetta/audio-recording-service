@@ -47,6 +47,10 @@ describe("Profile", () => {
     const training = await screen.findByLabelText(/train speech or language/);
     expect((training as HTMLInputElement).checked).toBe(true);
     expect(
+      screen.getAllByText(/applies only to recordings you send after/).length,
+    ).toBeGreaterThan(0);
+    expect(screen.getByText(/does not take those back/)).toBeTruthy();
+    expect(
       screen
         .getByRole("button", { name: "With my name" })
         .getAttribute("aria-pressed"),

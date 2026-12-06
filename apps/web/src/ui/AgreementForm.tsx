@@ -100,7 +100,7 @@ export function AgreementForm({
           onDisplayName={setDisplayName}
         />
       </div>
-      <OptionalChoices optional={optional} onChange={setOptional} />
+      <OptionalChoices optional={optional} onChange={setOptional} later />
       <div className="space-y-5 md:col-span-2">
         {status === "failed" && (
           <p role="alert" className="notice notice-error">

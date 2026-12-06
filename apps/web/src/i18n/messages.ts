@@ -87,6 +87,8 @@ export const messages = {
     "agreement.credit.display-name": "With a display name",
     "agreement.display-name": "Display name",
     "agreement.optional": "Optional. Leave unticked if you do not agree.",
+    "agreement.optional-later":
+      "You can change these later under Your choices in the account menu. A change applies only to recordings you send after it. Recordings already sent keep the choices they had.",
     "agreement.model-training":
       "Win Metta may use my recordings to train speech or language models.",
     "agreement.voice-synthesis":
@@ -219,7 +221,7 @@ export const messages = {
     "account.profile": "Your choices",
     "profile.title": "Your choices",
     "profile.intro":
-      "You can change how you are credited and which optional uses you agree to. A change applies to recordings you send from now on. Recordings you have already sent keep the choices they had when you sent them.",
+      "You can change how you are credited and which optional uses you agree to. A change applies only to recordings you send after it. Recordings you have already sent keep the choices they had when you sent them, so unticking a choice does not take those back. To ask for a recording to be removed, contact Win Metta.",
     "profile.not-accepted":
       "You have not accepted the agreement yet. You will be asked when you open a recording request.",
     "profile.none": "No agreement is published yet.",

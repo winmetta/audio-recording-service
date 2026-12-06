@@ -79,14 +79,17 @@ export function CreditChoice({
 interface OptionalProps {
   optional: Optional;
   onChange: (optional: Optional) => void;
+  /** Say that later changes apply only to recordings sent afterwards. */
+  later?: boolean;
 }
 
 /** The four separate optional uses, each unticked until the person ticks it. */
-export function OptionalChoices({ optional, onChange }: OptionalProps) {
+export function OptionalChoices({ optional, onChange, later }: OptionalProps) {
   const { t } = useLocale();
   return (
     <fieldset className="space-y-1">
       <legend className="font-semibold">{t("agreement.optional")}</legend>
+      {later && <p className="text-muted">{t("agreement.optional-later")}</p>}
       {choices.map(([field, key]) => (
         <label key={field} className="flex items-start gap-2">
           <input
