@@ -163,3 +163,98 @@ describe("which takes may be used", () => {
     ).toEqual(["ok"]);
   });
 });
+
+describe("changing choices after accepting", () => {
+  const body = (optional: Record<string, boolean>, credit = "anonymous") => ({
+    credit,
+    optional,
+  });
+
+  it("saves new choices, shows them back, and leaves earlier takes alone", async () => {
+    const { s, send } = await aliceAccepts({ modelTraining: true });
+    const first = await send("k1");
+    const res = await s.call(
+      s.alice,
+      "PUT",
+      "/agreement/choices",
+      body({ publicRelease: true }),
+    );
+    expect(res.status).toBe(200);
+    const shown = await s.call(s.alice, "GET", "/agreement");
+    expect(shown.json.choices.optional).toEqual({
+      modelTraining: false,
+      voiceSynthesis: false,
+      datasetRelease: false,
+      publicRelease: true,
+    });
+    const second = await send("k2");
+    expect((await stored(s, first)).consent.optional.modelTraining).toBe(true);
+    expect((await stored(s, second)).consent.optional.publicRelease).toBe(true);
+    expect((await stored(s, second)).consent.optional.modelTraining).toBe(
+      false,
+    );
+  });
+
+  it("keeps the original acceptance time and age confirmation", async () => {
+    const { s } = await aliceAccepts({});
+    await s.call(s.alice, "PUT", "/agreement/choices", body({}, "name"));
+    const kept = await s.store.getAcceptance("alice", "v1");
+    expect(kept).toMatchObject({
+      acceptedAt: "2026-12-04T12:00:00.000Z",
+      ageConfirmed: true,
+      credit: "name",
+      choicesChangedAt: "2026-12-04T12:00:00.000Z",
+    });
+  });
+
+  it("needs a display name for that credit, and drops it for other credits", async () => {
+    const { s } = await aliceAccepts({});
+    const bad = await s.call(
+      s.alice,
+      "PUT",
+      "/agreement/choices",
+      body({}, "display-name"),
+    );
+    expect(bad.status).toBe(400);
+    await s.call(s.alice, "PUT", "/agreement/choices", {
+      ...body({}, "display-name"),
+      displayName: "Daw Mya",
+    });
+    expect(
+      (await s.call(s.alice, "GET", "/agreement")).json.choices,
+    ).toMatchObject({ credit: "display-name", displayName: "Daw Mya" });
+    await s.call(s.alice, "PUT", "/agreement/choices", body({}));
+    expect(
+      (await s.call(s.alice, "GET", "/agreement")).json.choices.displayName,
+    ).toBeUndefined();
+  });
+
+  it("refuses someone who has not accepted the agreement", async () => {
+    const s = await setup();
+    const res = await s.call(s.alice, "PUT", "/agreement/choices", body({}));
+    expect(res.status).toBe(403);
+  });
+});
+
+describe("admin count of permitted uses", () => {
+  it("counts approved takes through the filter, and only for an admin", async () => {
+    const { s, send } = await aliceAccepts({ datasetRelease: true });
+    const id = await send("k1");
+    await send("k2");
+    await s.call(s.carol, "POST", `/takes/${id}/decision`, {
+      decision: "approve",
+    });
+    const res = await s.call(s.root, "GET", "/uses");
+    expect(res.json).toEqual({
+      approved: 1,
+      uses: {
+        modelTraining: 0,
+        voiceSynthesis: 0,
+        datasetRelease: 1,
+        publicRelease: 0,
+      },
+    });
+    expect((await s.call(s.carol, "GET", "/uses")).status).toBe(403);
+    expect((await s.call(s.alice, "GET", "/uses")).status).toBe(403);
+  });
+});

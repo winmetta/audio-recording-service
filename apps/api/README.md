@@ -55,6 +55,8 @@ machine only. Stop it with Ctrl-C. Recordings are written to `apps/api/data/`
 | `POST /requests/:id/assign` | curator | Assign a contributor directly. |
 | `POST /requests/:id/instructions` | curator | Add a new instructions version; history is kept. |
 | `GET /agreement`, `POST /agreement/accept` | signed in | Read the current agreement, accept it (age confirmation, credit choice, separate optional choices that default to no). |
+| `PUT /agreement/choices` | signed in | Change credit and optional choices after accepting. Takes already sent keep their consent snapshot; later takes use the new choices. `GET /agreement` returns the person's current choices. |
+| `GET /uses` | admin | Counts of approved takes each optional use may include, through the consent filter (`src/consent.ts`). Counts only, no audio. |
 | `PUT /agreement` | admin | Publish a new agreement version; everyone must accept it again. |
 | `POST /requests/:id/takes` | assigned, claimant or curator | Upload one WebM/Opus take as the raw body. |
 | `GET /takes/mine` | signed in | My takes (metadata only), with the status and, once decided, the date and the note, but not which curator decided. |

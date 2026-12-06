@@ -13,12 +13,14 @@ export type Route =
   | { name: "manage-new-request" }
   | { name: "manage-new-target" }
   | { name: "review-list" }
-  | { name: "admin" };
+  | { name: "admin" }
+  | { name: "profile" };
 
 export const HOME: Route = { name: "record-list" };
 
-/** Which tab a route belongs to. */
-export function areaOfRoute(route: Route): Area {
+/** Which tab a route belongs to; the Profile screen belongs to none. */
+export function areaOfRoute(route: Route): Area | null {
+  if (route.name === "profile") return null;
   return route.name.split("-")[0] as Area;
 }
 
@@ -52,6 +54,8 @@ export function formatRoute(route: Route): string {
       return "/review/list";
     case "admin":
       return "/admin";
+    case "profile":
+      return "/profile";
   }
 }
 
@@ -77,6 +81,7 @@ export function parseRoute(pathname: string): Route | null {
     return { name: "review-list" };
   }
   if (area === "admin" && !screen) return { name: "admin" };
+  if (area === "profile" && !screen) return { name: "profile" };
   return null;
 }
 

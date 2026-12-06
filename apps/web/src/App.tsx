@@ -19,6 +19,7 @@ import { ReviewArea } from "./review/ReviewArea";
 import { AccountMenu } from "./ui/AccountMenu";
 import { LanguageSwitcher } from "./ui/LanguageSwitcher";
 import { ReportDialog } from "./ui/ReportDialog";
+import { Profile } from "./ui/Profile";
 import { Requests } from "./ui/Requests";
 import { SignIn } from "./ui/SignIn";
 import { SiteFooter } from "./ui/SiteFooter";
@@ -59,7 +60,10 @@ export function App({ support: given }: Props = {}) {
   // becomes the home screen.
   useEffect(() => {
     if (state.status !== "in") return;
-    if (isUnknownPath() || !areasOf(state.user).includes(area))
+    if (
+      isUnknownPath() ||
+      (area !== null && !areasOf(state.user).includes(area))
+    )
       navigate(HOME, { replace: true });
   }, [state, area, route]);
 
@@ -90,7 +94,11 @@ export function App({ support: given }: Props = {}) {
           <div className="flex shrink-0 items-center gap-4">
             <LanguageSwitcher />
             {state.status === "in" && (
-              <AccountMenu user={state.user} onSignOut={signOutNow} />
+              <AccountMenu
+                user={state.user}
+                onProfile={() => navigate({ name: "profile" })}
+                onSignOut={signOutNow}
+              />
             )}
           </div>
         </header>
@@ -119,6 +127,8 @@ export function App({ support: given }: Props = {}) {
             <UnsupportedBrowser reason={support.reason} />
           ) : state.status === "loading" ? null : state.status === "out" ? (
             <SignIn />
+          ) : route.name === "profile" ? (
+            <Profile />
           ) : route.name === "admin" &&
             areasOf(state.user).includes("admin") ? (
             <AdminArea />

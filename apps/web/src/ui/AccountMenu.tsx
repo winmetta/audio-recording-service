@@ -13,6 +13,7 @@ export function roleOf(user: SessionUser): "admin" | "curator" | "contributor" {
 
 interface Props {
   user: SessionUser;
+  onProfile: () => void;
   onSignOut: () => void;
 }
 
@@ -20,7 +21,7 @@ interface Props {
  * The top-right account menu: who is signed in (role and email, only inside
  * the menu, not in the header), and Sign out.
  */
-export function AccountMenu({ user, onSignOut }: Props) {
+export function AccountMenu({ user, onProfile, onSignOut }: Props) {
   const { t } = useLocale();
   const [open, setOpen] = useState(false);
   const panelId = useId();
@@ -64,6 +65,16 @@ export function AccountMenu({ user, onSignOut }: Props) {
           <div id={panelId} className="account-panel">
             <p className="text-sm text-muted">{t("account.signed-in-as")}</p>
             <p className="font-semibold break-all">{identity}</p>
+            <button
+              type="button"
+              className="text-action block"
+              onClick={() => {
+                setOpen(false);
+                onProfile();
+              }}
+            >
+              {t("account.profile")}
+            </button>
             <button
               type="button"
               className="text-action"

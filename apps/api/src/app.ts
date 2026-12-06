@@ -4,6 +4,7 @@ import { reportRoutes } from "./routes-reports.js";
 import { requestRoutes } from "./routes-requests.js";
 import { reviewRoutes } from "./routes-review.js";
 import { takeRoutes } from "./routes-takes.js";
+import { useRoutes } from "./routes-uses.js";
 import { devRoutes } from "./routes-dev.js";
 import { invitationRoutes } from "./routes-invitations.js";
 import { checkOrigin, requireUser, withDeps, type Env } from "./http.js";
@@ -30,6 +31,7 @@ export function createApp(deps: Deps) {
   app.route("/", reviewRoutes);
   app.route("/", invitationRoutes);
   app.route("/", reportRoutes);
+  app.route("/", useRoutes);
   app.onError((error, c) => {
     // Never echo internals to the client; the id lets an admin find the log line.
     const id = crypto.randomUUID();

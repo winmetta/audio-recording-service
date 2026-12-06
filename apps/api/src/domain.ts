@@ -113,6 +113,8 @@ export interface AgreementAcceptance {
     /** Public release under CC BY-NC 4.0; without it the audio is not public. */
     publicRelease: boolean;
   };
+  /** Set when the volunteer later changes their choices; absent until then. */
+  choicesChangedAt?: string;
 }
 
 /** The parts of an acceptance a take keeps (proposal §7). */
