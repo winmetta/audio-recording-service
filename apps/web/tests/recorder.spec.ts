@@ -106,6 +106,9 @@ test("a blocked microphone shows steps, and the contributor can report it", asyn
   await expect(page.getByRole("alert")).toContainText(
     "The microphone is blocked",
   );
+  const steps = page.getByRole("alert").getByRole("listitem");
+  await expect(steps).toHaveCount(4);
+  await expect(steps.nth(1)).toHaveText("Choose Site settings.");
 
   await page
     .getByRole("alert")

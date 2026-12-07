@@ -405,7 +405,7 @@ for the current state, then a quiet "Back to the list".
 - **Built 2026-12-05:** red Record and Stop (`.btn-record`), the dot, word and
   timer, and the leave warning (Back to the list asks first; closing the tab
   shows the browser's own prompt). **Level meter built 2026-12-06** (see
-  below). The numbered microphone-help list is not built yet.
+  below). **Microphone-help list built 2026-12-06** (see below).
 - Make the recording state obvious without colour alone: a red dot with the word
   "Recording", plus the timer. No animation beyond the dot.
 - **Level meter (decided 2026-12-05):** a live bar that moves with the
@@ -425,7 +425,10 @@ for the current state, then a quiet "Back to the list".
   tuned with real microphones.
 - "Submit recording" is the only filled button on the Recorded state.
 - Blocked-microphone help becomes a short numbered list of steps with the
-  browser's own wording.
+  browser's own wording. Built as `recorder/mic-help.ts`: a blocked, missing or
+  busy microphone each get an intro line and numbered steps. The Chrome wording
+  ("Site settings", "Allow") is from memory of current Chrome and has not been
+  checked against the browser: check it and the Burmese text before the pilot.
 - Leaving the screen during recording asks first and says the take will be lost.
 - The processing-warning (echo cancellation and noise suppression left on) stays
   a `.notice-warn`, shown before recording, not after.

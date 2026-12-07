@@ -66,7 +66,7 @@ running servers stay untouched.
 | `src/recorder/support.ts` | Feature detection (secure page, `getUserMedia`, `MediaRecorder`, WebM/Opus), the capture constraints and the check that speech processing really is off. |
 | `src/recorder/recorder.ts` | The recording state machine: idle, requesting, ready, recording, recorded, error. No retries: a failure is an error state and the contributor records again. |
 | `src/recorder/level-meter.ts` | The input level meter: a separate analyser on the microphone stream, a dead end that is never in the recorded path, shown as "Input level" while recording. On by default; build with `VITE_LEVEL_METER=off` to remove it. If the browser cannot make one, the bar is hidden and recording carries on. |
-| `src/recorder/mic-errors.ts` | Maps microphone failures to denied, no device, busy or other. |
+| `src/recorder/mic-errors.ts` | Maps microphone failures to denied, no device, busy or other. `mic-help.ts` lists the numbered steps shown under the first three. |
 | `src/report/report.ts` | The "Report a problem or suggestion" message: kind, text, cause, app version, coarse browser and time. No audio, no account data. |
 | `src/api/` | The one API client (swapped in tests), the session hook and response types. |
 | `src/dev/DevTools.tsx` | A floating strip on every page of the dev server: who is signed in (email and role, or "Signed out", which opens a list of example addresses that fill the sign-in email) and a "Dev inbox" link with the email count, so the sign-in page is one click from the email. Shown by the dev server only: not in the browser-test build and not in production. |

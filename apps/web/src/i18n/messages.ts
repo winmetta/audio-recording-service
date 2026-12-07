@@ -259,10 +259,23 @@ export const messages = {
     "recorder.processingWarning":
       "Your browser kept some sound processing on (echo cancellation, gain or noise suppression). The recording may sound slightly different. Please tell us if it sounds wrong.",
     "error.denied":
-      "The microphone is blocked. Click the lock or tune icon next to the address, allow the microphone for this site, then reload the page.",
-    "error.no-device": "No microphone was found. Connect one and try again.",
-    "error.busy":
-      "The microphone is in use by another app or tab. Close it and try again.",
+      "The microphone is blocked for this page. To allow it in Chrome:",
+    "error.denied-1":
+      "Click the icon at the left of the address bar (a lock or two sliders).",
+    "error.denied-2": "Choose Site settings.",
+    "error.denied-3": "Next to Microphone, choose Allow.",
+    "error.denied-4":
+      "Reload this page, then press Allow microphone. You have not recorded anything yet, so nothing is lost.",
+    "error.no-device": "No microphone was found. To fix it:",
+    "error.no-device-1":
+      "Plug in or switch on a microphone, or check that your computer's sound settings list one.",
+    "error.no-device-2":
+      "If you use a headset, check that it is connected and chosen as the input.",
+    "error.no-device-3": "Press Allow microphone to try again.",
+    "error.busy": "The microphone is in use by another app or tab. To free it:",
+    "error.busy-1":
+      "Close other apps and browser tabs that may be using the microphone, such as a call or another recording.",
+    "error.busy-2": "Press Allow microphone to try again.",
     "error.other": "Something went wrong opening the microphone.",
     "error.too-short":
       "That was too short. Press Record and say the phrase again.",

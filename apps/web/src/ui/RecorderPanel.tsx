@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useLocale } from "../i18n/LocaleProvider";
 import type { MessageKey } from "../i18n/messages";
 import type { Recorder, RecorderError } from "../recorder/recorder";
+import { MIC_HELP } from "../recorder/mic-help";
 import { useRecorder } from "../recorder/use-recorder";
 
 function errorMessage(error: RecorderError): MessageKey {
@@ -139,8 +140,15 @@ export function RecorderPanel({ target, onReport, onUnsent, onSubmit }: Props) {
 
       <div className="space-y-5">
         {state.status === "error" && (
-          <p role="alert" className="notice notice-error">
-            {t(errorMessage(state.error))}{" "}
+          <div role="alert" className="notice notice-error space-y-2">
+            <p>{t(errorMessage(state.error))}</p>
+            {MIC_HELP[state.error] && (
+              <ol className="list-decimal space-y-1 ps-6 font-normal">
+                {MIC_HELP[state.error]!.map((key) => (
+                  <li key={key}>{t(key)}</li>
+                ))}
+              </ol>
+            )}
             <button
               type="button"
               className="text-action"
@@ -148,7 +156,7 @@ export function RecorderPanel({ target, onReport, onUnsent, onSubmit }: Props) {
             >
               {t("report.open")}
             </button>
-          </p>
+          </div>
         )}
         {busy && <p role="status">{t("recorder.requesting")}</p>}
         {state.status === "recording" && (
