@@ -12,7 +12,7 @@ describe("screen addresses", () => {
     [{ name: "admin-invitations" }, "/admin/invitations"],
     [{ name: "admin-reports" }, "/admin/reports"],
     [{ name: "admin-agreement" }, "/admin/agreement"],
-    [{ name: "profile" }, "/profile"],
+    [{ name: "profile-agreement-choices" }, "/profile/agreement-choices"],
   ];
 
   it.each(routes)("%j is %s, both ways", (route, path) => {
@@ -22,6 +22,12 @@ describe("screen addresses", () => {
 
   it("reads /admin alone as the first Admin tab", () => {
     expect(parseRoute("/admin")).toEqual({ name: "admin-invitations" });
+  });
+
+  it("reads /profile alone as Agreement and choices", () => {
+    expect(parseRoute("/profile")).toEqual({
+      name: "profile-agreement-choices",
+    });
   });
 
   it("ignores a trailing slash and decodes the request id", () => {

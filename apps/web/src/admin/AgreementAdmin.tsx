@@ -13,13 +13,17 @@ export function AgreementAdmin() {
   );
   const [failed, setFailed] = useState<"load" | "save" | null>(null);
   const [version, setVersion] = useState("");
-  const [textKey, setTextKey] = useState("");
+  const [en, setEn] = useState("");
+  const [my, setMy] = useState("");
   const [confirmed, setConfirmed] = useState(false);
 
   const load = useCallback(async () => {
     const res = await api.request<AgreementState>("/agreement");
     if (res.ok && res.data) {
       setCurrent(res.data.agreement);
+      // A new version usually edits the current text, so start from it (once).
+      setEn((typed) => typed || res.data!.agreement.texts.en);
+      setMy((typed) => typed || res.data!.agreement.texts.my);
       setFailed(null);
     } else if (res.status === 404) {
       setCurrent(null);
@@ -38,17 +42,23 @@ export function AgreementAdmin() {
     current !== "loading" &&
     current.version === version.trim();
 
+  // Myanmar script block; the API checks the same, so English cannot be pasted twice.
+  const hasMyanmar = /[\u1000-\u109F]/.test(my);
+  const ready = en.trim() !== "" && my.trim() !== "" && hasMyanmar;
+
   async function publish(event: FormEvent) {
     event.preventDefault();
-    if (sameVersion) return;
+    if (sameVersion || !ready) return;
     const res = await api.request(
       "/agreement",
-      jsonInit("PUT", { version: version.trim(), textKey: textKey.trim() }),
+      jsonInit("PUT", {
+        version: version.trim(),
+        texts: { en: en.trim(), my: my.trim() },
+      }),
     );
     setFailed(res.ok ? null : "save");
     if (res.ok) {
       setVersion("");
-      setTextKey("");
       setConfirmed(false);
       await load();
     }
@@ -62,8 +72,7 @@ export function AgreementAdmin() {
       {current === null && <p>{t("admin.agreement-none")}</p>}
       {current && current !== "loading" && (
         <p className="card">
-          {t("admin.agreement-current")}: <code>{current.version}</code> (
-          <code>{current.textKey}</code>)
+          {t("admin.agreement-current")}: <code>{current.version}</code>
         </p>
       )}
       <form onSubmit={publish} className="card space-y-4 md:max-w-2xl">
@@ -78,16 +87,36 @@ export function AgreementAdmin() {
             onChange={(e) => setVersion(e.target.value)}
           />
         </label>
+        <p className="text-muted">{t("admin.agreement-text-hint")}</p>
         <label className="block">
-          <span className="font-semibold">{t("admin.agreement-textkey")}</span>
-          <input
+          <span className="font-semibold">{t("admin.agreement-en")}</span>
+          <textarea
             required
-            maxLength={100}
+            rows={10}
+            maxLength={20000}
+            lang="en"
             className="field mt-1"
-            value={textKey}
-            onChange={(e) => setTextKey(e.target.value)}
+            value={en}
+            onChange={(e) => setEn(e.target.value)}
           />
         </label>
+        <label className="block">
+          <span className="font-semibold">{t("admin.agreement-my")}</span>
+          <textarea
+            required
+            rows={10}
+            maxLength={20000}
+            lang="my"
+            className="field mt-1"
+            value={my}
+            onChange={(e) => setMy(e.target.value)}
+          />
+        </label>
+        {my.trim() !== "" && !hasMyanmar && (
+          <p role="alert" className="notice notice-error">
+            {t("admin.agreement-my-missing")}
+          </p>
+        )}
         <p className="notice notice-warn">{t("admin.agreement-warning")}</p>
         <label className="flex items-center gap-2">
           <input
@@ -110,7 +139,7 @@ export function AgreementAdmin() {
         <button
           type="submit"
           className="btn btn-danger"
-          disabled={!confirmed || sameVersion}
+          disabled={!confirmed || sameVersion || !ready}
         >
           {t("admin.agreement-publish")}
         </button>

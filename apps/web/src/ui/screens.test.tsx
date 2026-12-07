@@ -20,6 +20,11 @@ import { Requests } from "./Requests";
 import { SignIn } from "./SignIn";
 import { TakeFlow } from "./TakeFlow";
 
+const SAMPLE_TEXTS = {
+  en: "You give Win Metta a licence to use your recordings.\n\nUse them in lessons.",
+  my: "မြန်မာ",
+};
+
 function wrap(api: ReturnType<typeof fakeApi>, node: ReactNode) {
   return render(
     <LocaleProvider storage={null} browserLanguages={["en"]}>
@@ -233,7 +238,10 @@ describe("App session", () => {
       "GET /targets": { data: [] },
       "GET /takes?status=submitted": { data: [] },
       "GET /agreement": {
-        data: { agreement: { version: "v1", textKey: "k" }, accepted: true },
+        data: {
+          agreement: { version: "v1", texts: SAMPLE_TEXTS },
+          accepted: true,
+        },
       },
     };
     const as = (role: string, extra = {}) =>
@@ -448,7 +456,10 @@ describe("AgreementForm", () => {
 
   function open(api: ReturnType<typeof fakeApi>, over = {}) {
     const props = { onAccepted: vi.fn(), onChanged: vi.fn(), ...over };
-    wrap(api, <AgreementForm agreementVersion="v1" {...props} />);
+    wrap(
+      api,
+      <AgreementForm agreementVersion="v1" texts={SAMPLE_TEXTS} {...props} />,
+    );
     return props;
   }
 
@@ -499,7 +510,9 @@ describe("AgreementForm", () => {
     fireEvent.change(screen.getByLabelText("Display name"), {
       target: { value: " Sayalay K " },
     });
-    fireEvent.click(screen.getByLabelText(/train speech or language models/));
+    fireEvent.click(
+      screen.getByLabelText(/train other speech or language models/),
+    );
     // Public release is its own choice: unticked, and not turned on by the rest.
     const publicBox = screen.getByLabelText(/Creative Commons BY-NC 4\.0/);
     expect((publicBox as HTMLInputElement).checked).toBe(false);
@@ -538,9 +551,11 @@ describe("AgreementForm", () => {
     open(fakeApi({}));
     const uses = screen.getByTestId("required-uses");
     expect(uses.textContent).toContain("What you agree to by accepting");
-    expect(uses.textContent).toContain("they are not published for the public");
+    // The wording is the published text, in the person's language.
+    expect(uses.textContent).toContain("Use them in lessons.");
+    expect(uses.querySelector("[lang]")?.getAttribute("lang")).toBe("en");
     expect(uses.textContent).toContain(
-      "Without a tick below, Win Metta will not publish your recordings for the public",
+      "Without a tick below, Win Metta will not publish your recordings for the public, use them to train other speech or language models",
     );
     expect(
       screen.getByText(/A change applies only to recordings you send after it/),
@@ -567,7 +582,7 @@ describe("TakeFlow", () => {
         onReport={() => {}}
       />,
     );
-  const agreement = { agreement: { version: "v1", textKey: "k" } };
+  const agreement = { agreement: { version: "v1", texts: SAMPLE_TEXTS } };
 
   it("asks for the agreement first when it is not accepted", async () => {
     flow(

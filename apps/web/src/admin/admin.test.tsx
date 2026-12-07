@@ -19,6 +19,11 @@ import { Invitations } from "./Invitations";
 import { Reports } from "./Reports";
 import { Uses } from "./Uses";
 
+const SAMPLE_TEXTS = {
+  en: "You give Win Metta a licence to use your recordings.\n\nUse them in lessons.",
+  my: "မြန်မာ",
+};
+
 function wrap(api: ReturnType<typeof fakeApi>, node: ReactNode) {
   return render(
     <LocaleProvider storage={null} browserLanguages={["en"]}>
@@ -259,7 +264,7 @@ describe("AgreementAdmin", () => {
     const api = fakeApi({
       "GET /agreement": {
         data: {
-          agreement: { version: "v1", textKey: "agreement.v1" },
+          agreement: { version: "v1", texts: SAMPLE_TEXTS },
           accepted: true,
         },
       },
@@ -272,8 +277,16 @@ describe("AgreementAdmin", () => {
     fireEvent.change(screen.getByLabelText("New version"), {
       target: { value: " v2 " },
     });
-    fireEvent.change(screen.getByLabelText("Text key"), {
-      target: { value: "agreement.v2" },
+    // The text areas start from the current wording.
+    expect(
+      (screen.getByLabelText("English agreement text") as HTMLTextAreaElement)
+        .value,
+    ).toBe(SAMPLE_TEXTS.en);
+    fireEvent.change(screen.getByLabelText("English agreement text"), {
+      target: { value: "  New English  " },
+    });
+    fireEvent.change(screen.getByLabelText("Myanmar agreement text"), {
+      target: { value: "မြန်မာ အသစ်" },
     });
     fireEvent.click(screen.getByLabelText("I understand"));
     fireEvent.click(publish);
@@ -282,7 +295,7 @@ describe("AgreementAdmin", () => {
     );
     expect(sentBody(api, "PUT")).toEqual({
       version: "v2",
-      textKey: "agreement.v2",
+      texts: { en: "New English", my: "မြန်မာ အသစ်" },
     });
     await waitFor(() =>
       expect(
@@ -298,7 +311,10 @@ describe("AgreementAdmin", () => {
   it("does not publish under the current version name", async () => {
     const api = fakeApi({
       "GET /agreement": {
-        data: { agreement: { version: "v1", textKey: "k" }, accepted: true },
+        data: {
+          agreement: { version: "v1", texts: SAMPLE_TEXTS },
+          accepted: true,
+        },
       },
       "PUT /agreement": { status: 201, data: {} },
     });
@@ -306,15 +322,40 @@ describe("AgreementAdmin", () => {
     fireEvent.change(await screen.findByLabelText("New version"), {
       target: { value: "v1" },
     });
-    fireEvent.change(screen.getByLabelText("Text key"), {
-      target: { value: "k2" },
-    });
     fireEvent.click(screen.getByLabelText("I understand"));
     expect(screen.getByRole("alert").textContent).toContain("current version");
     const publish = screen.getByRole("button", { name: "Publish" });
     expect((publish as HTMLButtonElement).disabled).toBe(true);
     fireEvent.submit(publish.closest("form")!);
     expect(api.calls.some((c) => c.method === "PUT")).toBe(false);
+  });
+
+  it("will not publish without both texts, or Myanmar text that is not in Myanmar script", async () => {
+    const api = fakeApi({
+      "GET /agreement": { status: 404 },
+      "PUT /agreement": { status: 201, data: {} },
+    });
+    wrap(api, <AgreementAdmin />);
+    fireEvent.change(await screen.findByLabelText("New version"), {
+      target: { value: "v1" },
+    });
+    fireEvent.click(screen.getByLabelText("I understand"));
+    const publish = screen.getByRole("button", {
+      name: "Publish",
+    }) as HTMLButtonElement;
+    fireEvent.change(screen.getByLabelText("English agreement text"), {
+      target: { value: "English" },
+    });
+    expect(publish.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Myanmar agreement text"), {
+      target: { value: "English again" },
+    });
+    expect(screen.getByRole("alert").textContent).toContain("Myanmar script");
+    expect(publish.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Myanmar agreement text"), {
+      target: { value: "မြန်မာ" },
+    });
+    expect(publish.disabled).toBe(false);
   });
 
   it("says so when no agreement exists yet", async () => {
@@ -335,8 +376,11 @@ describe("AgreementAdmin", () => {
     fireEvent.change(await screen.findByLabelText("New version"), {
       target: { value: "v1" },
     });
-    fireEvent.change(screen.getByLabelText("Text key"), {
-      target: { value: "k" },
+    fireEvent.change(screen.getByLabelText("English agreement text"), {
+      target: { value: "English" },
+    });
+    fireEvent.change(screen.getByLabelText("Myanmar agreement text"), {
+      target: { value: "မြန်မာ" },
     });
     fireEvent.click(screen.getByLabelText("I understand"));
     fireEvent.click(screen.getByRole("button", { name: "Publish" }));
@@ -434,7 +478,9 @@ describe("Uses", () => {
     await waitFor(() =>
       expect(section.textContent).toContain("Approved recordings5"),
     );
-    expect(section.textContent).toContain("Train speech or language models3");
+    expect(section.textContent).toContain(
+      "Train other speech or language models3",
+    );
     expect(section.textContent).toContain("Publish under CC BY-NC 4.00");
   });
 

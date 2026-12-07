@@ -8,11 +8,13 @@ import {
   OptionalChoices,
   type Credit,
 } from "./ConsentChoices";
+import { RequiredTerms } from "./RequiredTerms";
 
 type Loaded = AgreementState | "none" | "failed" | null;
 
 /**
- * The screen at `/profile`: change how you are credited and which optional
+ * The screen at `/profile/agreement-choices`: the terms every volunteer
+ * accepts, then change how you are credited and which optional
  * uses you agree to. Recordings already sent keep the choices they were sent
  * with (their consent snapshot); only later ones use the new choices.
  */
@@ -58,6 +60,10 @@ export function Profile() {
       <div className="card space-y-3" data-testid="profile">
         <h2 className="text-xl font-bold">{t("profile.title")}</h2>
         <p role={loaded === "failed" ? "alert" : undefined}>{t(key)}</p>
+        {/* The terms can be read before accepting them. */}
+        {typeof loaded === "object" && (
+          <RequiredTerms texts={loaded.agreement.texts} />
+        )}
       </div>
     );
   }
@@ -95,6 +101,13 @@ export function Profile() {
       className="card space-y-5 md:grid md:grid-cols-2 md:gap-x-8 md:gap-y-5 md:space-y-0"
     >
       <h2 className="text-xl font-bold md:col-span-2">{t("profile.title")}</h2>
+      <p className="md:col-span-2">
+        {t("profile.version")}: <code>{loaded.agreement.version}</code>
+      </p>
+      <RequiredTerms texts={loaded.agreement.texts} className="md:col-span-2" />
+      <h3 className="text-lg font-bold md:col-span-2">
+        {t("profile.change-title")}
+      </h3>
       <p className="md:col-span-2">{t("profile.intro")}</p>
       <div className="space-y-5">
         <CreditChoice

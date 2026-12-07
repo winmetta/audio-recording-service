@@ -70,16 +70,9 @@ export const messages = {
     "agreement.draft":
       "Draft: this wording has not been reviewed by counsel or by Burmese readers. Do not use it with real volunteers.",
     "agreement.uses-title": "What you agree to by accepting",
-    "agreement.uses-intro":
-      "You give Win Metta a licence to use your recordings. It is required to record, and it covers only this:",
-    "agreement.uses-1":
-      "Use them in Win Metta's apps and website, dictionaries and language and Pāḷi study tools, and in the teaching tools and archives of partners Win Metta chooses, for educational, religious-education, charitable and non-commercial purposes.",
-    "agreement.uses-2":
-      "Keep them private to Win Metta and its partners: they are not published for the public.",
-    "agreement.uses-3":
-      "Credit you only the way you choose below. You are not paid, and the licence stays in place if you close your account.",
+    "agreement.text-language": "Read the agreement in",
     "agreement.uses-not":
-      "Without a tick below, Win Metta will not publish your recordings for the public, use them to train speech or language models, make synthetic voices, or release them in datasets.",
+      "Without a tick below, Win Metta will not publish your recordings for the public, use them to train other speech or language models, make synthetic voices, or release them in datasets.",
     "agreement.age": "I confirm that I am 18 or older.",
     "agreement.credit": "How should we credit you?",
     "agreement.credit.anonymous": "Anonymously",
@@ -88,9 +81,9 @@ export const messages = {
     "agreement.display-name": "Display name",
     "agreement.optional": "Optional. Leave unticked if you do not agree.",
     "agreement.optional-later":
-      "You can change these later under Your choices in the account menu. A change applies only to recordings you send after it. Recordings already sent keep the choices they had.",
+      "You can change these later under Agreement and choices in the account menu. A change applies only to recordings you send after it. Recordings already sent keep the choices they had.",
     "agreement.model-training":
-      "Win Metta may use my recordings to train speech or language models.",
+      "Win Metta may also use my recordings to train other speech or language models, including with partners, beyond Win Metta's own dictation tools.",
     "agreement.voice-synthesis":
       "Win Metta may use my recordings to make synthetic voices.",
     "agreement.dataset-release":
@@ -207,7 +200,12 @@ export const messages = {
     "admin.agreement-current": "Current version",
     "admin.agreement-none": "No agreement has been published yet.",
     "admin.agreement-version": "New version",
-    "admin.agreement-textkey": "Text key",
+    "admin.agreement-en": "English agreement text",
+    "admin.agreement-my": "Myanmar agreement text",
+    "admin.agreement-text-hint":
+      "Write in Markdown: a blank line starts a new paragraph, - starts a list item, **bold** and [link](https://example.org) work. Write Myanmar in Unicode, not Zawgyi.",
+    "admin.agreement-my-missing":
+      "The Myanmar text must be written in Myanmar script.",
     "admin.agreement-warning":
       "Publishing a new version means everyone must accept the agreement again before their next recording.",
     "admin.agreement-same-version":
@@ -223,8 +221,10 @@ export const messages = {
     "app.skip": "Skip to content",
     "account.menu": "Account",
     "account.signed-in-as": "Signed in as",
-    "account.profile": "Your choices",
-    "profile.title": "Your choices",
+    "account.profile": "Agreement and choices",
+    "profile.title": "Agreement and choices",
+    "profile.version": "Agreement version you accepted",
+    "profile.change-title": "Your choices",
     "profile.intro":
       "You can change how you are credited and which optional uses you agree to. A change applies only to recordings you send after it. Recordings you have already sent keep the choices they had when you sent them, so unticking a choice does not take those back. To ask for a recording to be removed, contact Win Metta.",
     "profile.not-accepted":
@@ -237,7 +237,7 @@ export const messages = {
     "admin.uses-intro":
       "Approved recordings whose volunteer ticked each choice when sending them. Counts only: nothing is exported from here, and any export or training step must use the same check.",
     "admin.uses-approved": "Approved recordings",
-    "admin.uses-model-training": "Train speech or language models",
+    "admin.uses-model-training": "Train other speech or language models",
     "admin.uses-voice-synthesis": "Make synthetic voices",
     "admin.uses-dataset-release": "Release in public datasets",
     "admin.uses-public-release": "Publish under CC BY-NC 4.0",

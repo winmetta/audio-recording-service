@@ -12,6 +12,11 @@ import { LocaleProvider } from "../i18n/LocaleProvider";
 import { fakeApi } from "../test-support/fake-api";
 import { Profile } from "./Profile";
 
+const SAMPLE_TEXTS = {
+  en: "You give Win Metta a licence to use your recordings.\n\nUse them in lessons.",
+  my: "မြန်မာ",
+};
+
 afterEach(cleanup);
 
 const optional = {
@@ -21,7 +26,7 @@ const optional = {
   publicRelease: false,
 };
 const accepted = {
-  agreement: { version: "v1", textKey: "k" },
+  agreement: { version: "v1", texts: SAMPLE_TEXTS },
   accepted: true,
   choices: { credit: "name", optional },
 };
@@ -44,7 +49,9 @@ describe("Profile", () => {
       "GET /agreement": { data: accepted },
       "PUT /agreement/choices": { data: { saved: true } },
     });
-    const training = await screen.findByLabelText(/train speech or language/);
+    const training = await screen.findByLabelText(
+      /train other speech or language/,
+    );
     expect((training as HTMLInputElement).checked).toBe(true);
     expect(
       screen.getAllByText(/applies only to recordings you send after/).length,
@@ -55,6 +62,9 @@ describe("Profile", () => {
         .getByRole("button", { name: "With my name" })
         .getAttribute("aria-pressed"),
     ).toBe("true");
+    const terms = screen.getByTestId("required-uses");
+    expect(terms.textContent).toContain("Use them in lessons.");
+    expect(screen.getByText("v1")).toBeTruthy();
     fireEvent.click(screen.getByLabelText(/synthetic voices/));
     fireEvent.click(screen.getByRole("button", { name: "Save choices" }));
     expect(await screen.findByText(/Saved\./)).toBeTruthy();
@@ -94,10 +104,14 @@ describe("Profile", () => {
     cleanup();
     show({
       "GET /agreement": {
-        data: { agreement: { version: "v1", textKey: "k" }, accepted: false },
+        data: {
+          agreement: { version: "v1", texts: SAMPLE_TEXTS },
+          accepted: false,
+        },
       },
     });
     expect(await screen.findByText(/not accepted the agreement/)).toBeTruthy();
+    expect(screen.getByTestId("required-uses")).toBeTruthy();
   });
 
   it("opens from the account menu", async () => {
@@ -118,9 +132,19 @@ describe("Profile", () => {
       </LocaleProvider>,
     );
     fireEvent.click(await screen.findByRole("button", { name: "Account" }));
-    fireEvent.click(screen.getByRole("button", { name: "Your choices" }));
-    await waitFor(() => expect(window.location.pathname).toBe("/profile"));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Agreement and choices" }),
+    );
+    await waitFor(() =>
+      expect(window.location.pathname).toBe("/profile/agreement-choices"),
+    );
     expect(await screen.findByTestId("profile")).toBeTruthy();
+    // The short address /profile becomes the full one.
+    window.history.replaceState(null, "", "/profile");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    await waitFor(() =>
+      expect(window.location.pathname).toBe("/profile/agreement-choices"),
+    );
     expect(screen.queryByRole("button", { name: "Admin" })).toBeNull();
   });
 });

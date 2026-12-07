@@ -243,6 +243,21 @@ each take. Drafting principles:
   non-commercial purpose of Win Metta and of partner organizations and
   individuals it chooses: Win Metta's apps and website, dictionaries, language
   and Pāḷi study tools, other organizations' teaching tools, and archives.
+* **Lessons and Burmese dictation are in the required licence.** Decided
+  2026-12-06. Using recordings in Win Metta's lessons, and to train and test
+  speech recognition and voice dictation for Burmese in Win Metta's own tools,
+  needs no tick: it is part of what every volunteer accepts, and the agreement
+  says so plainly, including that a trained model cannot have one person's
+  recordings taken out of it. The optional model-training choice is for other
+  speech or language models, including ones built with partners, beyond those
+  tools; it does not say whether a model may be released openly. Because
+  dictation is not a tick, the take's recorded agreement version is what shows
+  which required uses applied (the full English and Burmese text of each version
+  is stored with it as Markdown, decided 2026-12-06, and an admin publishes
+  both; the app shows it as formatted text, never as raw HTML), so a
+  change to this wording needs a new agreement version and everyone accepts
+  again. Counsel reviews the wording (§12): in particular whether dictation
+  tools shared with partners or released openly are covered.
 * **Not public by default; public release is a choice.** Decided 2026-12-06. The
   required licence does not make a recording public: Win Metta and its partners
   use it in apps, tools and archives. The volunteer may separately tick "Win
@@ -258,7 +273,7 @@ each take. Drafting principles:
   applies only to recordings sent after it, and recordings already sent keep the
   choices they were sent with (decided 2026-12-06). Unticking does not remove
   earlier recordings: that is a removal request, handled below. The agreement
-  and the Your choices screen say so. CC BY is the alternative if broader
+  and the Agreement and choices screen say so. CC BY is the alternative if broader
   reuse is wanted.
 * **Survives account closure.** The licence does not end when the volunteer
   closes their account, stops volunteering, or withdraws consent for future

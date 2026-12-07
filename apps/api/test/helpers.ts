@@ -66,7 +66,7 @@ export async function setup() {
 
   await store.putAgreement({
     version: "v1",
-    textKey: "agreement.v1",
+    texts: { en: "English v1", my: "မြန်မာ v1" },
     publishedAt: "2026-12-01T00:00:00Z",
   });
 
