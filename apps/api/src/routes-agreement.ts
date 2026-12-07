@@ -139,13 +139,24 @@ agreementRoutes.put("/agreement", requireRole("admin"), async (c) => {
   const body = z
     .object({
       version: z.string().min(1).max(40),
-      textKey: z.string().min(1).max(100),
+      texts: z.object({
+        en: z.string().trim().min(1).max(20_000),
+        // Must contain Myanmar script, so English cannot be pasted twice.
+        my: z
+          .string()
+          .trim()
+          .min(1)
+          .max(20_000)
+          .refine((text) => /[\u1000-\u109F]/.test(text), {
+            message: "the Myanmar text must contain Myanmar script",
+          }),
+      }),
     })
     .safeParse(await readJson(c));
   if (!body.success) return invalid(c);
   const agreement: Agreement = {
     version: body.data.version,
-    textKey: body.data.textKey,
+    texts: body.data.texts,
     publishedAt: c.var.deps.now().toISOString(),
   };
   await c.var.deps.store.putAgreement(agreement);

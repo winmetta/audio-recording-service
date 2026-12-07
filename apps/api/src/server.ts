@@ -45,7 +45,28 @@ const store = createMemoryStore();
 await seedSample(store, new Date());
 await store.putAgreement({
   version: "draft-0",
-  textKey: "agreement.draft",
+  texts: {
+    en: [
+      "You give Win Metta a licence to use your recordings. It is required to record, and it covers only this:",
+      [
+        "- Use them in Win Metta's apps and website, lessons, dictionaries and language and Pāḷi study tools, and in the teaching tools and archives of partners Win Metta chooses, for educational, religious-education, charitable and non-commercial purposes.",
+        "- Use them to train and test speech recognition and voice dictation for Burmese in Win Metta's own tools. A trained model cannot have one person's recordings taken out of it.",
+        "- Keep them private to Win Metta and its partners: they are not published for the public.",
+        "- Credit you only the way you choose below. You are not paid, and the licence stays in place if you close your account.",
+      ].join("\n"),
+    ].join("\n\n"),
+    // Draft Burmese text supplied by the maintainer (2026-12-06). It has not
+    // been reviewed by native readers or counsel.
+    my: [
+      "သင်၏ အသံသွင်းချက်များကို အသုံးပြုရန် Win Metta ကို သင် လိုင်စင်ပေးပါသည်။ အသံသွင်းရန်အတွက် ၎င်းသည် လိုအပ်ပြီး အောက်ပါအချက်များကိုသာ အကျုံးဝင်ပါသည်-",
+      [
+        "* ပညာရေး၊ ဘာသာရေးဆိုင်ရာ ပညာရေး၊ ပရဟိတနှင့် စီးပွားဖြစ်မဟုတ်သော ရည်ရွယ်ချက်များအတွက် Win Metta ၏ အက်ပ်များနှင့် ဝဘ်ဆိုက်၊ သင်ခန်းစာများ၊ အဘိဓာန်များနှင့် ဘာသာစကားနှင့် ပါဠိလေ့လာရေး ကိရိယာများတွင်လည်းကောင်း၊ Win Metta က ရွေးချယ်သည့် မိတ်ဖက်များ၏ သင်ကြားရေး ကိရိယာများနှင့် မှတ်တမ်းတင်ထားရာနေရာများတွင်လည်းကောင်း အသုံးပြုခြင်း။",
+        "* Win Metta ကိုယ်ပိုင် ကိရိယာများတွင် မြန်မာဘာသာစကားအတွက် အသံမှတ်သားခြင်း (speech recognition) နှင့် အသံဖြင့် စာရိုက်ခြင်း (voice dictation) တို့ကို လေ့ကျင့်ရန်နှင့် စမ်းသပ်ရန် အသုံးပြုခြင်း။ လေ့ကျင့်ထားသော မော်ဒယ်တစ်ခုမှ လူတစ်ဦးတည်း၏ အသံသွင်းချက်များကို ပြန်လည်ထုတ်ယူ၍ မရနိုင်ပါ။",
+        "* Win Metta နှင့် ၎င်း၏ မိတ်ဖက်များအတွင်းသာ သီးသန့်ထားရှိခြင်း- ၎င်းတို့ကို အများပြည်သူအတွက် ထုတ်ပြန်မည် မဟုတ်ပါ။",
+        "* အောက်တွင် သင် ရွေးချယ်သည့် နည်းလမ်းအတိုင်းသာ သင့်ကို အသိအမှတ်ပြု ဖော်ပြပါမည်။ သင့်အား ငွေပေးချေမည် မဟုတ်ဘဲ သင်၏ အကောင့်ကို ပိတ်သိမ်းလိုက်လျှင်ပင် လိုင်စင်သည် ဆက်လက်တည်ရှိနေမည် ဖြစ်သည်။",
+      ].join("\n"),
+    ].join("\n\n"),
+  },
   publishedAt: new Date().toISOString(),
 });
 

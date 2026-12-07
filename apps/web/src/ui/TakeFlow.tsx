@@ -102,6 +102,7 @@ export function TakeFlow({ request, onDone, onReport }: Props) {
         )}
         <AgreementForm
           agreementVersion={agreement.agreement.version}
+          texts={agreement.agreement.texts}
           onAccepted={() => {
             setChanged(null);
             void load();

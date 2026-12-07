@@ -3,9 +3,10 @@
 Status: **draft, maintainer's first answers folded in 2026-12-05 (§13).** Built
 so far (2026-12-05, unreviewed): the shell (skip link, header, account menu with
 sign out, footer, wide frame for curator and admin areas) and the sign-in
-screen. A first "Your choices" screen at `/profile` (2026-12-06) lets people
-change their credit and optional uses. Not built yet: the full Profile screen
-and user names (the account menu item is called "Your choices" and shows the
+screen. An "Agreement and choices" screen at `/profile/agreement-choices`
+(2026-12-06) shows the terms every volunteer accepts and lets people change
+their credit and optional uses. Not built yet: the full Profile screen and user
+names (the account menu item is called "Agreement and choices" and shows the
 email, because the API has no full name yet), the
 identity line shows role and email, and the footer has no draft notice. It plans
 the redesign of each screen on top of the rules in
@@ -206,18 +207,18 @@ Every screen has its own path, so a page can be reloaded, bookmarked or shared,
 and the browser's Back and Forward buttons work. The app reads the path itself
 (`apps/web/src/route.ts`), with no router library.
 
-| Path                       | Screen                                  | Who      |
-| -------------------------- | --------------------------------------- | -------- |
-| `/record/list`             | Record home (the home screen)           | everyone |
-| `/record/new/<request id>` | Agreement, recorder and send for a take | everyone |
-| `/manage/list`             | Manage requests                         | curators |
-| `/manage/new-request`      | Manage requests with New request open   | curators |
-| `/manage/new-target`       | Manage requests with New target open    | curators |
-| `/review/list`             | Review                                  | curators |
-| `/admin/invitations`       | Admin, Invitations tab (`/admin` too)   | admins   |
-| `/admin/reports`           | Admin, Reports tab                      | admins   |
-| `/admin/agreement`         | Admin, Agreement tab and permitted uses | admins   |
-| `/profile`                 | Your choices (credit and optional uses) | everyone |
+| Path                         | Screen                                  | Who      |
+| ---------------------------- | --------------------------------------- | -------- |
+| `/record/list`               | Record home (the home screen)           | everyone |
+| `/record/new/<request id>`   | Agreement, recorder and send for a take | everyone |
+| `/manage/list`               | Manage requests                         | curators |
+| `/manage/new-request`        | Manage requests with New request open   | curators |
+| `/manage/new-target`         | Manage requests with New target open    | curators |
+| `/review/list`               | Review                                  | curators |
+| `/admin/invitations`         | Admin, Invitations tab (`/admin` too)   | admins   |
+| `/admin/reports`             | Admin, Reports tab                      | admins   |
+| `/admin/agreement`           | Admin, Agreement tab and permitted uses | admins   |
+| `/profile/agreement-choices` | Agreement and choices (`/profile` too)  | everyone |
 
 Rules: `/`, an unknown path and a screen the person may not use all become
 `/record/list` (the address is replaced, so Back does not loop). A
@@ -227,9 +228,11 @@ link returns to `/`. Hosting needs the same fallback as the dev server: every
 path serves `index.html` (to decide with the hosting plan).
 
 `/admin` alone shows the first tab and the app replaces it with
-`/admin/invitations`. `/profile` today holds only the consent
-choices; names come with the full Profile screen (§0b). A change applies to
-recordings sent afterwards; each sent take keeps the choices it was sent with.
+`/admin/invitations`, and `/profile` becomes `/profile/agreement-choices`, which
+today holds the accepted terms and the consent choices; names come with the full
+Profile screen (§0b, which would get its own path under `/profile`). A change
+applies to recordings sent afterwards; each sent take keeps the choices it was
+sent with.
 
 ## 1. Sign-in
 
@@ -360,6 +363,18 @@ it reads as one decision at a time. Each optional use gets a one-line plain
 explanation of what it permits and says declining has no effect on whether the
 recording is accepted (_new_, needs counsel). Show the agreement version on the
 page.
+
+**Agreement text is Markdown (built 2026-12-06):** each version's English and
+Myanmar text is stored as Markdown and shown as formatted text (paragraphs,
+lists, bold, links). It is turned into elements, never inserted as HTML: raw
+HTML is shown as text, images are dropped, and an unsafe link loses its address.
+
+**Agreement language (built 2026-12-06):** above the published text a two-button
+toggle (English, မြန်မာ) lets the reader switch between the two texts. It is
+independent of the site language: it starts in the site's language, English
+until the Myanmar text is published, and the reader's own pick then stays. It is
+shown on the agreement and on Agreement and choices. The Burmese language name
+needs native-reader review.
 
 **Components:** `fieldset` and `legend`, `.field`, the credit choice as a
 vertical `.choice-group-stacked` of buttons (built 2026-12-05), native

@@ -29,7 +29,7 @@ export interface SessionUser {
 }
 
 export interface AgreementState {
-  agreement: { version: string; textKey: string };
+  agreement: { version: string; texts: AgreementTexts };
   accepted: boolean;
   /** The person's current choices; present once they have accepted. */
   choices?: {
@@ -122,9 +122,15 @@ export interface ReportGroup {
   count: number;
 }
 
+/** The agreement wording in both languages (plain text). */
+export interface AgreementTexts {
+  en: string;
+  my: string;
+}
+
 export interface AgreementInfo {
   version: string;
-  textKey: string;
+  texts: AgreementTexts;
   publishedAt?: string;
 }
 

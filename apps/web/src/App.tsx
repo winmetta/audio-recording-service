@@ -7,7 +7,7 @@ import { apiReportSink } from "./report/api-sink";
 import {
   areaOfRoute,
   HOME,
-  isUnknownPath,
+  currentRoute,
   navigate,
   routeOfArea,
   useRoute,
@@ -57,15 +57,19 @@ export function App({ support: given }: Props = {}) {
   const wide = signedIn;
 
   // An address that is not a screen, or a screen the person may not use,
-  // becomes the home screen.
+  // becomes the home screen. It also swaps a short address such as `/admin` for
+  // the screen's own path; `navigate` does nothing when the address is already
+  // right. The address is read when the effect runs, not taken from the render:
+  // a click may have moved it since, and an old copy would undo that click.
   useEffect(() => {
     if (state.status !== "in") return;
+    const now = currentRoute();
+    const nowArea = now && areaOfRoute(now);
     const unusable =
-      isUnknownPath() || (area !== null && !areasOf(state.user).includes(area));
-    // Also swaps a short address such as `/admin` for the screen's own path;
-    // `navigate` does nothing when the address is already right.
-    navigate(unusable ? HOME : route, { replace: true });
-  }, [state, area, route]);
+      now === null ||
+      (nowArea !== null && !areasOf(state.user).includes(nowArea));
+    navigate(unusable ? HOME : now, { replace: true });
+  }, [state, route]);
 
   async function signOutNow() {
     navigate(HOME, { replace: true });
@@ -96,7 +100,9 @@ export function App({ support: given }: Props = {}) {
             {state.status === "in" && (
               <AccountMenu
                 user={state.user}
-                onProfile={() => navigate({ name: "profile" })}
+                onProfile={() =>
+                  navigate({ name: "profile-agreement-choices" })
+                }
                 onSignOut={signOutNow}
               />
             )}
@@ -127,7 +133,7 @@ export function App({ support: given }: Props = {}) {
             <UnsupportedBrowser reason={support.reason} />
           ) : state.status === "loading" ? null : state.status === "out" ? (
             <SignIn />
-          ) : route.name === "profile" ? (
+          ) : route.name === "profile-agreement-choices" ? (
             <Profile />
           ) : area === "admin" && areasOf(state.user).includes("admin") ? (
             <AdminArea />

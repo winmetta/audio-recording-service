@@ -91,9 +91,19 @@ export interface TakeDecision {
 export interface Agreement {
   /** Version identifier recorded with every take. */
   version: string;
-  /** Message key of the agreement text; the wording itself is pending counsel review. */
-  textKey: string;
+  /**
+   * The agreement wording in both languages, kept with the version so what a
+   * volunteer accepted can always be read back. Markdown; the wording itself
+   * is pending counsel and native-reader review. Burmese is Unicode, not Zawgyi.
+   */
+  texts: AgreementTexts;
   publishedAt: string;
+}
+
+export interface AgreementTexts {
+  en: string;
+  /** Myanmar (Burmese) text. */
+  my: string;
 }
 
 export type CreditPreference = "name" | "display-name" | "anonymous";

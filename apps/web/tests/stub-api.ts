@@ -132,7 +132,13 @@ export async function stubApi(page: Page, options: Options = {}) {
         return json(route, { status: "claimed" }, 201);
       case "GET /api/agreement":
         return json(route, {
-          agreement: { version: "v1", textKey: "agreement.draft" },
+          agreement: {
+            version: "v1",
+            texts: {
+              en: "You give Win Metta a licence to use your recordings.",
+              my: "မြန်မာ",
+            },
+          },
           accepted: Boolean(state.agreementAccepted),
         });
       case "POST /api/agreement/accept":

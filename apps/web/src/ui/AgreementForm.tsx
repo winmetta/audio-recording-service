@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { jsonInit, useApi } from "../api/client";
+import type { AgreementTexts } from "../api/types";
 import { useLocale } from "../i18n/LocaleProvider";
+import { RequiredTerms } from "./RequiredTerms";
 import {
   CreditChoice,
   NO_OPTIONAL,
@@ -10,6 +12,8 @@ import {
 
 interface Props {
   agreementVersion: string;
+  /** The published wording in both languages. */
+  texts: AgreementTexts;
   onAccepted: () => void;
   /** The agreement changed while the form was open: load the new one. */
   onChanged: () => void;
@@ -22,6 +26,7 @@ interface Props {
  */
 export function AgreementForm({
   agreementVersion,
+  texts,
   onAccepted,
   onChanged,
 }: Props) {
@@ -68,22 +73,7 @@ export function AgreementForm({
       <p role="note" className="font-semibold md:col-span-2">
         {t("agreement.draft")}
       </p>
-      <section
-        aria-labelledby="uses-title"
-        data-testid="required-uses"
-        className="space-y-2 md:col-span-2"
-      >
-        <h3 id="uses-title" className="font-semibold">
-          {t("agreement.uses-title")}
-        </h3>
-        <p>{t("agreement.uses-intro")}</p>
-        <ul className="list-disc space-y-1 ps-6">
-          <li>{t("agreement.uses-1")}</li>
-          <li>{t("agreement.uses-2")}</li>
-          <li>{t("agreement.uses-3")}</li>
-        </ul>
-        <p className="font-semibold">{t("agreement.uses-not")}</p>
-      </section>
+      <RequiredTerms texts={texts} className="md:col-span-2" />
       <div className="space-y-5">
         <label className="flex items-center gap-2">
           <input

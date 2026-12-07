@@ -89,6 +89,30 @@ describe("agreement", () => {
     expect(res.json.current).toBe("v1");
   });
 
+  it("serves both language texts with the agreement", async () => {
+    const s = await setup();
+    const res = await s.call(s.alice, "GET", "/agreement");
+    expect(res.json.agreement.texts).toEqual({
+      en: "English v1",
+      my: "မြန်မာ v1",
+    });
+  });
+
+  it("publishing needs both texts, and the Myanmar one must be in Myanmar script", async () => {
+    const s = await setup();
+    const publish = (texts: unknown) =>
+      s.call(s.root, "PUT", "/agreement", { version: "v2", texts });
+    expect((await publish({ en: "English only" })).status).toBe(400);
+    expect((await publish({ en: "", my: "မြန်မာ" })).status).toBe(400);
+    expect((await publish({ en: "English", my: "English again" })).status).toBe(
+      400,
+    );
+    expect((await publish({ en: "English", my: "မြန်မာ" })).status).toBe(201);
+    expect(
+      (await s.call(s.alice, "GET", "/agreement")).json.agreement.texts,
+    ).toEqual({ en: "English", my: "မြန်မာ" });
+  });
+
   it("only an admin publishes a version, and everyone must accept the new one", async () => {
     const s = await setup();
     const { request } = await s.makeRequest();
@@ -98,7 +122,7 @@ describe("agreement", () => {
       (
         await s.call(s.alice, "PUT", "/agreement", {
           version: "v2",
-          textKey: "agreement.v2",
+          texts: { en: "English v2", my: "မြန်မာ v2" },
         })
       ).status,
     ).toBe(403);
@@ -106,7 +130,7 @@ describe("agreement", () => {
       (
         await s.call(s.root, "PUT", "/agreement", {
           version: "v2",
-          textKey: "agreement.v2",
+          texts: { en: "English v2", my: "မြန်မာ v2" },
         })
       ).status,
     ).toBe(201);
