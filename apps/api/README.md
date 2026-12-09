@@ -29,7 +29,8 @@ The server needs one of two local modes and refuses to start without either:
   app's `/api` forwarding and the cookie lands on the web origin. Locally any
   address may ask for a link and signs in as a contributor (`openSignIn`; set
   `OPEN_SIGN_IN=0` to try the real invitation rule, which also brings back the
-  limit of 5 link requests per 5 minutes); the first admin is still
+  limits: 5 link requests per 5 minutes, 10 link checks and 100 requests per
+  minute; open mode raises each to 1000); the first admin is still
   `admin@example.test`, and `BOOTSTRAP_CURATOR_EMAIL` (`curator@example.test` in
   `just dev-api`) pre-invites the first curator the same way, for 24 hours.
   Both local modes start with one synthetic sample request
