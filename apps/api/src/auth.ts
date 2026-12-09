@@ -51,15 +51,19 @@ export function createAuth(config: AuthConfig) {
     rateLimit: {
       enabled: true,
       window: 60,
-      max: 100,
+      max: config.openSignIn ? 1000 : 100,
       customRules: {
         // Local runs share one counter (no proxy sets a client address), so the
-        // open-sign-in mode would lock a developer out after five tries.
+        // open-sign-in mode relaxes every limit: it would otherwise lock a
+        // developer out after five requests for a link or ten link checks.
         "/sign-in/magic-link": {
           window: 300,
           max: config.openSignIn ? 1000 : 5,
         },
-        "/magic-link/verify": { window: 60, max: 10 },
+        "/magic-link/verify": {
+          window: 60,
+          max: config.openSignIn ? 1000 : 10,
+        },
       },
     },
     user: {
