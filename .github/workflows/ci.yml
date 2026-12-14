@@ -50,7 +50,7 @@ jobs:
         run: |
           npm run db:start
           for _ in $(seq 1 30); do
-            curl -s -o /dev/null http://127.0.0.1:8000 && exit 0
+            curl -s -o /dev/null http://127.0.0.1:6025 && exit 0
             sleep 1
           done
           echo "DynamoDB Local did not start" >&2

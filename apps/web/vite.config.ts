@@ -6,7 +6,7 @@ import { defineConfig } from "vitest/config";
 // stays same-site. Better Auth's own routes are /api/auth/*; every other
 // /api/* call drops the /api prefix, because the API's routes live at the root.
 // The production edge has to apply the same two rules.
-const API = process.env.API_URL ?? "http://127.0.0.1:8787";
+const API = process.env.API_URL ?? "http://127.0.0.1:6021";
 const proxy = {
   "^/api/auth/": { target: API, changeOrigin: false },
   "^/api/(?!auth/)": {
@@ -18,8 +18,8 @@ const proxy = {
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  server: { proxy },
-  preview: { proxy },
+  server: { host: "127.0.0.1", port: 6020, strictPort: true, proxy },
+  preview: { host: "127.0.0.1", port: 6020, strictPort: true, proxy },
   test: {
     environment: "happy-dom",
     include: ["src/**/*.test.{ts,tsx}"],

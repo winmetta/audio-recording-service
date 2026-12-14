@@ -28,8 +28,8 @@ const devAuth: AuthPort = {
 };
 
 const devMode = process.env.DEV_AUTH === "1";
-const webOrigin = process.env.WEB_ORIGIN ?? "http://localhost:5173";
-const port = Number(process.env.PORT ?? 8787);
+const webOrigin = process.env.WEB_ORIGIN ?? "http://localhost:6020";
+const port = Number(process.env.PORT ?? 6021);
 const apiUrl = process.env.BETTER_AUTH_URL ?? `http://127.0.0.1:${port}`;
 const secret = process.env.BETTER_AUTH_SECRET ?? "";
 

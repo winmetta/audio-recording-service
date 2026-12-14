@@ -12,7 +12,7 @@ lives in memory and original recordings on local disk, behind small interfaces
 cd apps/api
 npm ci
 npm test
-DEV_AUTH=1 npm run dev   # http://127.0.0.1:8787, data resets on restart
+DEV_AUTH=1 npm run dev   # http://127.0.0.1:6021, data resets on restart
 ```
 
 The server needs one of two local modes and refuses to start without either:

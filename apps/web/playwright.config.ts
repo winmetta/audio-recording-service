@@ -5,12 +5,12 @@ export default defineConfig({
   webServer: {
     // A production-style build in "test" mode (it also includes the dev inbox page).
     command:
-      "npx vite build --mode test --outDir dist-test && npx vite preview --outDir dist-test --port 5199 --strictPort",
-    url: "http://localhost:5199",
+      "npx vite build --mode test --outDir dist-test && npx vite preview --outDir dist-test --port 6022 --strictPort",
+    url: "http://localhost:6022",
     reuseExistingServer: false,
   },
   use: {
-    baseURL: "http://localhost:5199",
+    baseURL: "http://localhost:6022",
     permissions: ["microphone"],
     launchOptions: {
       // A synthetic microphone and no permission prompt, so the real Chromium

@@ -4,8 +4,8 @@
   "type": "module",
   "description": "Local spike: Better Auth + DynamoDB adapter against DynamoDB Local (proposal stage 2). Synthetic accounts only.",
   "scripts": {
-    "db:start": "docker run -d --rm --name ars-dynamodb-local -p 127.0.0.1:8000:8000 amazon/dynamodb-local:3.3.2 -jar DynamoDBLocal.jar -inMemory",
-    "db:stop": "docker stop ars-dynamodb-local",
+    "db:start": "docker run -d --rm --name ${DYNAMODB_CONTAINER:-ars-dynamodb-local} -p 127.0.0.1:${DYNAMODB_PORT:-6025}:8000 amazon/dynamodb-local:3.3.2 -jar DynamoDBLocal.jar -inMemory",
+    "db:stop": "docker stop ${DYNAMODB_CONTAINER:-ars-dynamodb-local}",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

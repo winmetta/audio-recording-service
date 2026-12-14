@@ -30,13 +30,14 @@ cloud, in-memory data, with Better Auth sign-in on an in-memory database).
 - Update the status line and the dated decisions in `docs/proposal.md`
   whenever a decision changes.
 - **Agents use their own ports for manual runs and integration checks.** The
-  developer's servers run on web port 5173 and API port 8787, and `just stop`
-  with no arguments kills whatever listens there. An agent must never start
-  anything on 5173 or 8787 and must never run a bare `just stop`. Use web port
-  5273 and API port 8887 instead: `just dev-api 8887 5273`,
-  `just dev-web 5273 8887`, and `just stop 5273 8887` when finished (and the
-  browser at <http://localhost:5273>). The Playwright tests already use their
-  own port (5199). If those ports are busy too, pick other free ones and pass
+  developer's servers run on web port 6020 and API port 6021, and `just stop`
+  with no arguments stops listeners from this checkout there. An agent must
+  never start anything on 6020 or 6021 or run a bare `just stop`. Use web port
+  6023 and API port 6024 instead: `just dev-api 6024 6023`,
+  `just dev-web 6023 6024`, and `just stop 6023 6024` when finished (and the
+  browser at <http://localhost:6023>). The Playwright tests already use their
+  own port (6022); the auth spike tests use a separate database on 6026.
+  If those ports are busy too, pick other free ones and pass
   them the same way. Never stop a process you did not start.
 - Common tasks are recipes in the root `justfile` (`just` lists them). Keep a
   recipe in step with its npm script and with `.github/workflows/ci.yml`, and

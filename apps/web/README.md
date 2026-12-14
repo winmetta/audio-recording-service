@@ -12,7 +12,7 @@ data.
 ```bash
 cd apps/web
 npm ci
-npm run dev          # http://localhost:5173
+npm run dev          # http://localhost:6020
 npm test             # unit tests (Vitest, happy-dom)
 npm run test:browser # real Chromium with a synthetic microphone (Playwright)
 npm run build
@@ -23,12 +23,12 @@ app, each in its own terminal (from the repository root):
 
 ```bash
 just dev-api   # API with Better Auth; email goes to the dev inbox
-just dev-web        # the app at http://localhost:5173, open it in Chrome
+just dev-web        # the app at http://localhost:6020, open it in Chrome
 ```
 
 Sign in with any email address (locally every address may sign in, as a
 contributor; `admin@example.test` is the first admin). Click the floating
-"Dev inbox" link at the bottom centre (or open <http://localhost:5173/inbox>),
+"Dev inbox" link at the bottom centre (or open <http://localhost:6020/inbox>),
 read the email (a mail-client layout: the list on the left, the message on the right)
 and click the sign-in link, then claim the sample request. The page
 calls the API under `/api` on its own origin and Vite forwards it, so the
@@ -55,9 +55,11 @@ played, approved or sent back with a note.
 
 Stop the servers before finishing (Ctrl-C in each terminal). If a server was
 left running somewhere else and `just dev-api` says the port is in use,
-`just stop` stops whatever listens on 5173 and 8787 (your own servers). A coding
-agent must not use those ports: it runs `just dev-api 8887 5273` and
-`just dev-web 5273 8887`, and stops them with `just stop 5273 8887`, so your
+`just dev-web-stop` stops the web server and `just dev-api-stop` stops the API.
+`just stop` stops both on ports 6020 and 6021 if they belong to this checkout.
+A coding
+agent must not use those ports: it runs `just dev-api 6024 6023` and
+`just dev-web 6023 6024`, and stops them with `just stop 6023 6024`, so your
 running servers stay untouched.
 
 ## What is here
