@@ -9,7 +9,7 @@ import { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 export function localDocumentClient(): DynamoDBDocumentClient {
   const client = new DynamoDBClient({
     region: "local",
-    endpoint: "http://127.0.0.1:8000",
+    endpoint: process.env.DYNAMODB_ENDPOINT ?? "http://127.0.0.1:6025",
     credentials: { accessKeyId: "local", secretAccessKey: "local" },
   });
   return DynamoDBDocumentClient.from(client, {

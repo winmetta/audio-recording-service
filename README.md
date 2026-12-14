@@ -25,7 +25,9 @@ the main site and its conventions.
 
 ```bash
 just install    # npm ci in apps/api, apps/web and spikes/auth-eval
-just dev-web    # the app at http://localhost:5173 (open in Chrome)
+just dev-web    # the app at http://localhost:6020 (open in Chrome)
+just dev-web-stop # stop the web server (or Ctrl-C)
+just dev-api-stop # stop the API (or Ctrl-C)
 just dev-api            # API with real sign-in for the app; email shows at /inbox
 just dev-api-no-auth    # API with header auth only, for curl checks (no sign-in)
 just check      # everything CI runs (needs Docker for the auth spike)
