@@ -8,9 +8,9 @@ wins.
 
 The proposed Win Metta audio recording service: invited volunteers record spoken
 Burmese and Pāḷi in a Chromium-browser web app, curators review the audio, and
-published recordings go into a shared catalog. The plan is
-[docs/proposal.md](docs/proposal.md), and it is the source of truth. The code so
-far is the local authentication spike in `spikes/auth-eval` the browser
+published recordings go into a shared catalog. The private operations repo
+maintains the plan and internal decisions (see the [proposal pointer](docs/proposal.md)).
+The code so far is the local authentication spike in `spikes/auth-eval`, the browser
 recorder core in `apps/web` and a local API in `apps/api` (synthetic data, no
 cloud, in-memory data, with Better Auth sign-in on an in-memory database).
 
@@ -25,10 +25,9 @@ cloud, in-memory data, with Better Auth sign-in on an in-memory database).
   Burmese UI text need review by native readers.
 - **Legal text is a proposal, not legal advice.** Do not present agreement
   wording as final until counsel has reviewed it (proposal §7).
-- Operating procedures and internal organization details belong in the private
-  repo `winmetta/winmetta-platform-private`, not here.
-- Update the status line and the dated decisions in `docs/proposal.md`
-  whenever a decision changes.
+- Keep the proposal, review decisions, approvals and operating procedures in
+  `winmetta/winmetta-platform-private`. Update the private proposal's status and
+  dated decisions whenever a decision changes.
 - **Agents use their own ports for manual runs and integration checks.** The
   developer's servers run on web port 6020 and API port 6021, and `just stop`
   with no arguments stops listeners from this checkout there. An agent must

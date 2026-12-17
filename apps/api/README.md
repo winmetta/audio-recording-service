@@ -1,7 +1,7 @@
 # apps/api: recording service API
 
-Stage 3 of [docs/proposal.md](../../docs/proposal.md), local API slice: a Hono
-HTTP API for targets, requests, claiming, agreement acceptance, take upload and
+The local recording API is a Hono HTTP API for targets, requests, claiming,
+agreement acceptance, take upload and
 reports. It runs on Node today and is shaped to move to AWS Lambda later. Data
 lives in memory and original recordings on local disk, behind small interfaces
 (`src/ports.ts`), so a real database and S3 slot in without touching the routes.

@@ -1,7 +1,7 @@
 # auth-eval: Better Auth + DynamoDB adapter spike
 
-Stage 2 of [docs/proposal.md](../../docs/proposal.md): a local-only evaluation of
-Better Auth with the BjornTech DynamoDB adapter, against DynamoDB Local. It uses
+A local-only evaluation of Better Auth with the BjornTech DynamoDB adapter
+against DynamoDB Local. It uses
 synthetic accounts only, a captured "email" and a mock OAuth provider. Nothing
 here touches AWS, Google or a real mailbox. It is a spike, not the application.
 
