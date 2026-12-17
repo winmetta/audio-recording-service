@@ -418,8 +418,9 @@ changes. No secrets or personal records belong in the public repository.
    retention policy; define role permissions, public API and quality standards;
    choose repository ownership and operating model. The President arranges
    counsel review of the agreement and recruits Burmese interface reviewers.
-   Counsel and Burmese readers review the agreement, and Burmese interface
-   reviewers check every interface string before real volunteers participate.
+   Counsel and native Burmese readers review the agreement before real
+   volunteers participate. Follow §1 for native-reader review of Burmese
+   interface strings and keep unreviewed strings out of the build.
 2. **Authentication evaluation:** locally test pinned Better Auth and BjornTech
    adapter with synthetic accounts, DynamoDB Local and email capture. Check
    invitation enforcement, Google/email linking, one-time magic-link races,
