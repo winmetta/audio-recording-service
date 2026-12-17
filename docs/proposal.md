@@ -1,6 +1,6 @@
 # Shared audio recording service: proposal
 
-Status: discussion and implementation plan, updated 2026-12-06. This repository
+Status: discussion and implementation plan, updated 2026-12-17. This repository
 holds the plan only. No service, account system, cloud resource, or production
 change is authorized or created by this document. Decisions below describe the
 intended volunteer pilot; open items must be resolved before the affected work
@@ -291,7 +291,7 @@ each take. Drafting principles:
 * **Commercial and other uses.** Win Metta stays a nonprofit, and the licence is
   broad enough that Win Metta may recover costs (for example for a book or app
   sold at cost) but does not sell the audio as a product. Any wider commercial
-  grant is a decision for counsel and the board, not assumed here.
+  grant would require counsel review and a decision under §12.
 * **Machine learning, voice synthesis and datasets.** Using a person's voice to
   train speech models, clone or synthesize a voice, or release a downloadable
   dataset is a distinct and sensitive use. It is offered as **separate,
@@ -416,8 +416,10 @@ changes. No secrets or personal records belong in the public repository.
 
 1. **Foundation and agreements:** settle scope, source rights, release and
    retention policy; define role permissions, public API and quality standards;
-   choose repository ownership and operating model. Counsel and Burmese readers
-   review agreement text before real volunteers participate.
+   choose repository ownership and operating model. The President arranges
+   counsel review of the agreement and recruits Burmese interface reviewers.
+   Counsel and Burmese readers review the agreement, and Burmese interface
+   reviewers check every interface string before real volunteers participate.
 2. **Authentication evaluation:** locally test pinned Better Auth and BjornTech
    adapter with synthetic accounts, DynamoDB Local and email capture. Check
    invitation enforcement, Google/email linking, one-time magic-link races,
@@ -452,6 +454,10 @@ changes. No secrets or personal records belong in the public repository.
 
 ## 12. Open decisions
 
+Decided 2026-12-17: the President owns arranging counsel review and recruiting
+Burmese interface reviewers. Either the President or the IT Lead can resolve
+the remaining decisions without board approval.
+
 * Final agreement, jurisdiction review, account closure, individual removal and
   exceptional-request policies, including already-submitted and pending audio.
 * Exact roles' ability to view private takes, comment visibility, and notification
@@ -470,8 +476,7 @@ changes. No secrets or personal records belong in the public repository.
   Win Metta licence in the required part still has to be drafted.
 * Report retention, who may read reports, and the volunteer-facing wording of the
   report form in English and Burmese.
-* Who reviews the Burmese interface strings (every string is reviewed before
-  use), in what order, and the Burmese font and rendering checks.
+* Burmese interface review order and Burmese font and rendering checks.
 * Audio processing presets, loudness targets, supported formats, limits and
   curator acceptance checks, especially for very short sounds.
 * Source license verification and exact attribution display for each import.
