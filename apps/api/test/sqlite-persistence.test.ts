@@ -3,7 +3,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { expect, it } from "vitest";
+import { createApp } from "../src/app.js";
 import { createFsBlobStore } from "../src/fs-blob-store.js";
+import { WEBM } from "./helpers.js";
 import { setupAuth } from "./auth-helpers.js";
 import { inviteFirst, seedSample } from "../src/seed.js";
 import { createSqliteStore } from "../src/sqlite-store.js";
@@ -13,8 +15,28 @@ it("keeps claims and private recording bytes across restarts", async () => {
   try {
     const path = join(root, "local.sqlite");
     const now = new Date("2026-12-06T00:00:00Z");
-    const bytes = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3]);
-    const key = "takes/sample.webm";
+    const blobs = createFsBlobStore(join(root, "blobs"));
+    const makeApp = (database: DatabaseSync) =>
+      createApp({
+        auth: {
+          async authenticate() {
+            return { userId: "sample-user", roles: ["curator"] };
+          },
+        },
+        store: createSqliteStore(database),
+        blobs,
+      });
+    const submit = (app: ReturnType<typeof makeApp>) =>
+      app.request("/requests/sample-request/takes", {
+        method: "POST",
+        headers: {
+          "content-type": "audio/webm",
+          "x-duration-ms": "1000",
+          "idempotency-key": "sample-key",
+        },
+        body: new Uint8Array(WEBM),
+      });
+    let takeId: string;
     {
       using db = new DatabaseSync(path);
       const store = createSqliteStore(db);
@@ -22,11 +44,25 @@ it("keeps claims and private recording bytes across restarts", async () => {
       expect(await store.claimRequest("sample-request", "sample-user")).toBe(
         "claimed",
       );
-      await createFsBlobStore(join(root, "blobs")).put(
-        key,
-        bytes,
-        "audio/webm",
-      );
+      const app = makeApp(db);
+      await store.putAgreement({
+        version: "v1",
+        texts: { en: "Synthetic fixture", my: "Synthetic fixture" },
+        publishedAt: now.toISOString(),
+      });
+      const accepted = await app.request("/agreement/accept", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          agreementVersion: "v1",
+          ageConfirmed: true,
+          credit: "anonymous",
+        }),
+      });
+      expect(accepted.status).toBe(201);
+      const uploaded = await submit(app);
+      expect(uploaded.status).toBe(201);
+      ({ id: takeId } = await uploaded.json());
     }
     {
       using db = new DatabaseSync(path);
@@ -35,9 +71,17 @@ it("keeps claims and private recording bytes across restarts", async () => {
       const request = await store.getRequest("sample-request");
       expect(request?.claims).toEqual(["sample-user"]);
       expect(request?.createdAt).toBe(now.toISOString());
-      expect(await createFsBlobStore(join(root, "blobs")).get(key)).toEqual(
-        bytes,
-      );
+      const app = makeApp(db);
+      const queue = await app.request("/takes");
+      expect(await queue.json()).toEqual([
+        expect.objectContaining({ id: takeId }),
+      ]);
+      const audio = await app.request(`/takes/${takeId}/audio`);
+      expect(audio.status).toBe(200);
+      expect(new Uint8Array(await audio.arrayBuffer())).toEqual(WEBM);
+      const retry = await submit(app);
+      expect(retry.status).toBe(200);
+      expect(await retry.json()).toMatchObject({ id: takeId });
     }
   } finally {
     await rm(root, { recursive: true, force: true });

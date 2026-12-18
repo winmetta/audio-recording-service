@@ -305,14 +305,16 @@ function invitationOperations(
         if (existing?.cancelledAt) return;
         if (existing?.usedAt) {
           if (!canRecoverBootstrap?.(existing.email)) return;
-        } else if (existing && existing.expiresAt > invitation.createdAt) {
+        } else if (
+          existing?.role === invitation.role &&
+          existing.expiresAt > invitation.createdAt
+        ) {
           return;
         }
         const id = existing?.id ?? invitation.id;
         invitations.set(id, {
           ...invitation,
           id,
-          role: existing?.role ?? invitation.role,
         });
       });
     },
@@ -336,7 +338,9 @@ function invitationOperations(
     },
     async consumeInvitation(email, at) {
       return write(() => {
-        const found = invitations.values().find((i) => isValid(i, email, at));
+        const valid = invitations.values().filter((i) => isValid(i, email, at));
+        const found =
+          valid.find((i) => i.createdBy !== "bootstrap") ?? valid[0];
         if (!found) return null;
         found.usedAt = at;
         invitations.set(found.id, found);
