@@ -38,8 +38,11 @@ The server needs one of two local modes and refuses to start without either:
   `just dev-api`) pre-invites the first curator the same way, for 24 hours.
   Bootstrap invitations
   are renewed on restart or when a configured address requests a link after an
-  unused invitation expires. Used and cancelled invitations
-  stay closed.
+  unused invitation expires. Used invitations and administrator cancellations
+  stay closed. An unused grant
+  revoked by removing its bootstrap address can be reissued when that address
+  is restored. Choose an unused address if an existing account has a different
+  role.
   Both local modes start with one synthetic sample request
   to claim (`src/seed.ts`).
 - **`DEV_AUTH=1`**: header auth for quick checks, described next.
@@ -59,7 +62,7 @@ If a first sign-in was interrupted after consuming a bootstrap invitation,
 stop the local API and restart the same mode and port once with
 `RECOVER_BOOTSTRAP_INVITES=1` (for example,
 `RECOVER_BOOTSTRAP_INVITES=1 just dev-api`). SQLite reopens a consumed bootstrap
-invitation only if the account is absent. Cancelled invitations stay closed.
+invitation only if the account is absent. Administrator cancellations stay closed.
 
 ## Endpoints
 

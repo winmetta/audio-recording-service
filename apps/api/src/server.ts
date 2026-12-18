@@ -163,12 +163,26 @@ if (!devMode) {
     },
   });
   await (await auth.$context).runMigrations();
-  await store.reconcileBootstrapInvitations(
-    bootstrapRoles,
-    new Date().toISOString(),
+  const rolesToInvite = new Map<string, Role>();
+  const findStoredRole = database.prepare(
+    'SELECT role FROM "user" WHERE email = ?',
   );
   for (const [email, role] of bootstrapRoles) {
-    await inviteFirst(store, email, role, new Date());
+    const account = findStoredRole.get(email);
+    if (!account) {
+      rolesToInvite.set(email, role);
+    } else if (account.role !== role) {
+      const setting =
+        role === "admin" ? "BOOTSTRAP_ADMIN_EMAIL" : "BOOTSTRAP_CURATOR_EMAIL";
+      throw new Error(
+        `${setting} already belongs to an account with a different role. Choose an unused address to preserve the existing database.`,
+      );
+    }
+  }
+  const now = new Date();
+  await store.reconcileBootstrapInvitations(bootstrapRoles, now.toISOString());
+  for (const [email, role] of rolesToInvite) {
+    await inviteFirst(store, email, role, now);
   }
   deps = {
     ...deps,
