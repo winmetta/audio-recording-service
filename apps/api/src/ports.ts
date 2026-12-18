@@ -4,6 +4,7 @@ import type {
   Invitation,
   Principal,
   RecordingRequest,
+  Role,
   StoredReport,
   Take,
   TakeDecision,
@@ -54,7 +55,8 @@ export interface Store {
   ): Promise<RecordingRequest | null>;
 
   getCurrentAgreement(): Promise<Agreement | null>;
-  putAgreement(agreement: Agreement): Promise<void>;
+  /** Publishes a new version. Returns false if the immutable version exists. */
+  putAgreement(agreement: Agreement): Promise<boolean>;
   putAcceptance(acceptance: AgreementAcceptance): Promise<void>;
   getAcceptance(
     userId: string,
@@ -76,6 +78,13 @@ export interface Store {
     decision: TakeDecision,
   ): Promise<DecideResult>;
 
+  /** Revokes unused local grants that no longer match bootstrap configuration. */
+  reconcileBootstrapInvitations(
+    roles: ReadonlyMap<string, Role>,
+    at: string,
+  ): Promise<void>;
+  /** Seeds or renews a local bootstrap invite atomically, respecting cancellation. */
+  renewBootstrapInvitation(invitation: Invitation): Promise<void>;
   putInvitation(invitation: Invitation): Promise<void>;
   listInvitations(): Promise<Invitation[]>;
   /** Returns false when it was already used or does not exist. */

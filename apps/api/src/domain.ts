@@ -164,6 +164,7 @@ export interface Invitation {
   expiresAt: string;
   usedAt?: string;
   cancelledAt?: string;
+  revokedByConfig?: boolean;
 }
 
 export function normalizeEmail(email: string): string {

@@ -2,7 +2,7 @@
   "name": "api",
   "private": true,
   "type": "module",
-  "description": "Recording service API (Hono). Stage 3, local API slice: in-memory store, local-disk blobs, injected auth.",
+  "description": "Recording service API (Hono). Stage 3, local API slice: SQLite store, local-disk blobs, injected auth.",
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "typecheck": "tsc --noEmit",

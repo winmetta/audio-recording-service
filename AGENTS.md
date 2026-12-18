@@ -11,8 +11,9 @@ Burmese and Pāḷi in a Chromium-browser web app, curators review the audio, an
 published recordings go into a shared catalog. The private operations repo
 maintains the plan and internal decisions (see the [proposal pointer](docs/proposal.md)).
 The code so far is the local authentication spike in `spikes/auth-eval`, the browser
-recorder core in `apps/web` and a local API in `apps/api` (synthetic data, no
-cloud, in-memory data, with Better Auth sign-in on an in-memory database).
+recorder core in `apps/web` and a local API in `apps/api` (synthetic data,
+SQLite, private local recordings and
+Better Auth sign-in).
 
 ## Rules
 

@@ -1,3 +1,5 @@
+import type { DatabaseSync } from "node:sqlite";
+import { createSqliteStore } from "../src/sqlite-store.js";
 import { betterAuthPort, createAuth, memoryAuthDatabase } from "../src/auth.js";
 import { createApp } from "../src/app.js";
 import { createDevInbox } from "../src/mailer.js";
@@ -14,9 +16,18 @@ const NOW = new Date("2026-12-04T12:00:00Z");
 
 /** The real Better Auth (memory database) behind the real API, with captured email. */
 export async function setupAuth(
-  options: { devInbox?: boolean; openSignIn?: boolean } = {},
+  options: {
+    devInbox?: boolean;
+    openSignIn?: boolean;
+    database?: DatabaseSync;
+    refreshBootstrapInvite?: Parameters<
+      typeof createAuth
+    >[0]["refreshBootstrapInvite"];
+  } = {},
 ) {
-  const store = createMemoryStore();
+  const store = options.database
+    ? createSqliteStore(options.database)
+    : createMemoryStore();
   let clock = NOW;
   const inbox = createDevInbox(() => clock);
   // Each email sent, with the sign-in link taken from its text.
@@ -31,14 +42,16 @@ export async function setupAuth(
   };
   const auth = createAuth({
     store,
-    database: memoryAuthDatabase(),
+    database: options.database ?? memoryAuthDatabase(),
     secret: "test-secret-test-secret-test-secret-123",
     baseURL: "http://127.0.0.1:8787",
     trustedOrigins: [WEB],
     mailer: inbox.mailer,
     openSignIn: options.openSignIn,
+    refreshBootstrapInvite: options.refreshBootstrapInvite,
     now: () => clock,
   });
+  if (options.database) await (await auth.$context).runMigrations();
   let n = 0;
   const app = createApp({
     auth: betterAuthPort(auth),
@@ -67,6 +80,22 @@ export async function setupAuth(
     });
   }
 
+  return {
+    app,
+    auth,
+    store,
+    sent,
+    inbox,
+    invite,
+    ...authRequests(app, sent),
+    advance: (ms: number) => void (clock = new Date(clock.getTime() + ms)),
+  };
+}
+
+function authRequests(
+  app: ReturnType<typeof createApp>,
+  sent: { length: number; at(index: number): { url: string } | undefined },
+) {
   const request = (path: string, init: RequestInit & { ip?: string } = {}) => {
     const headers = new Headers(init.headers);
     if (!headers.has("origin")) headers.set("origin", WEB);
@@ -103,17 +132,5 @@ export async function setupAuth(
       headers: { ...(cookie ? { cookie } : {}), ...(init.headers as object) },
     });
 
-  return {
-    app,
-    auth,
-    store,
-    sent,
-    inbox,
-    invite,
-    request,
-    requestLink,
-    signIn,
-    as,
-    advance: (ms: number) => void (clock = new Date(clock.getTime() + ms)),
-  };
+  return { request, requestLink, signIn, as };
 }
