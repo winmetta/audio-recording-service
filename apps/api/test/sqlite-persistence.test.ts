@@ -5,7 +5,7 @@ import { DatabaseSync } from "node:sqlite";
 import { expect, it } from "vitest";
 import { createFsBlobStore } from "../src/fs-blob-store.js";
 import { setupAuth } from "./auth-helpers.js";
-import { seedSample } from "../src/seed.js";
+import { inviteFirst, seedSample } from "../src/seed.js";
 import { createSqliteStore } from "../src/sqlite-store.js";
 
 it("keeps claims and private recording bytes across restarts", async () => {
@@ -83,4 +83,28 @@ it("keeps published agreement versions immutable", async () => {
     }),
   ).toBe(false);
   expect(await store.getCurrentAgreement()).toEqual(original);
+});
+
+it("recovers an interrupted bootstrap admin sign-in only when no account exists", async () => {
+  using database = new DatabaseSync(":memory:");
+  const app = await setupAuth({ database });
+  const email = "sample-admin@example.test";
+  const at = "2026-12-04T12:00:00Z";
+  await inviteFirst(app.store, email, "admin", new Date(at));
+  await app.store.consumeInvitation(email, at);
+  await inviteFirst(app.store, email, "admin", new Date(at));
+  expect(await app.store.hasValidInvitation(email, at)).toBe(false);
+
+  const recoveryStore = createSqliteStore(
+    database,
+    (address) =>
+      !database.prepare('SELECT 1 FROM "user" WHERE email = ?').get(address),
+  );
+  await inviteFirst(recoveryStore, email, "admin", new Date(at));
+  expect(await recoveryStore.hasValidInvitation(email, at)).toBe(true);
+  const cookie = await app.signIn(email);
+  expect((await app.as(cookie, "/invitations")).status).toBe(200);
+
+  await inviteFirst(recoveryStore, email, "admin", new Date(at));
+  expect(await recoveryStore.hasValidInvitation(email, at)).toBe(false);
 });

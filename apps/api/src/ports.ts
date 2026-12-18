@@ -77,6 +77,8 @@ export interface Store {
     decision: TakeDecision,
   ): Promise<DecideResult>;
 
+  /** Seeds or renews a local bootstrap invite atomically, respecting cancellation. */
+  renewBootstrapInvitation(invitation: Invitation): Promise<void>;
   putInvitation(invitation: Invitation): Promise<void>;
   listInvitations(): Promise<Invitation[]>;
   /** Returns false when it was already used or does not exist. */

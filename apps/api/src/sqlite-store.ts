@@ -76,13 +76,13 @@ function initializeRecords(db: DatabaseSync) {
   return { collection, write };
 }
 
-export function createSqliteStore(db: DatabaseSync): Store {
+export function createSqliteStore(
+  db: DatabaseSync,
+  canRecoverBootstrap?: (email: string) => boolean,
+): Store {
   const { collection, write } = initializeRecords(db);
   const targets = collection<Target>("targets");
-  const acceptances = collection<AgreementAcceptance>("acceptances");
   const reports = collection<StoredReport>("reports");
-  const agreements = collection<Agreement>("agreements");
-  const metadata = collection<string>("metadata");
 
   return {
     async putTarget(target) {
@@ -98,6 +98,45 @@ export function createSqliteStore(db: DatabaseSync): Store {
 
     ...requestOperations(collection, write),
 
+    ...agreementOperations(collection, write),
+
+    ...takeOperations(collection, write),
+
+    ...invitationOperations(collection, write, canRecoverBootstrap),
+
+    async putReport(report) {
+      reports.set(report.id, report);
+    },
+    async listReports({ handled }) {
+      return reports
+        .values()
+        .filter((r) => handled === undefined || r.handled === handled);
+    },
+    async markReportHandled(id, adminId, at) {
+      return write(() => {
+        const report = reports.get(id);
+        if (!report) return null;
+        report.handled = true;
+        report.handledBy = adminId;
+        report.handledAt = at;
+        reports.set(id, report);
+        return report;
+      });
+    },
+  };
+}
+
+function agreementOperations(
+  collection: OpenCollection,
+  write: Transaction,
+): Pick<
+  Store,
+  "getCurrentAgreement" | "putAgreement" | "putAcceptance" | "getAcceptance"
+> {
+  const acceptances = collection<AgreementAcceptance>("acceptances");
+  const agreements = collection<Agreement>("agreements");
+  const metadata = collection<string>("metadata");
+  return {
     async getCurrentAgreement() {
       const version = metadata.get("currentAgreement");
       return version === undefined ? null : (agreements.get(version) ?? null);
@@ -119,30 +158,6 @@ export function createSqliteStore(db: DatabaseSync): Store {
     async getAcceptance(userId, version) {
       const found = acceptances.get(JSON.stringify([userId, version]));
       return found ?? null;
-    },
-
-    ...takeOperations(collection, write),
-
-    ...invitationOperations(collection, write),
-
-    async putReport(report) {
-      reports.set(report.id, report);
-    },
-    async listReports({ handled }) {
-      return reports
-        .values()
-        .filter((r) => handled === undefined || r.handled === handled);
-    },
-    async markReportHandled(id, adminId, at) {
-      return write(() => {
-        const report = reports.get(id);
-        if (!report) return null;
-        report.handled = true;
-        report.handledBy = adminId;
-        report.handledAt = at;
-        reports.set(id, report);
-        return report;
-      });
     },
   };
 }
@@ -265,9 +280,11 @@ function takeOperations(
 function invitationOperations(
   collection: OpenCollection,
   write: Transaction,
+  canRecoverBootstrap?: (email: string) => boolean,
 ): Pick<
   Store,
   | "putInvitation"
+  | "renewBootstrapInvitation"
   | "listInvitations"
   | "cancelInvitation"
   | "hasValidInvitation"
@@ -277,6 +294,28 @@ function invitationOperations(
   const isValid = (i: Invitation, email: string, at: string) =>
     i.email === email && !i.usedAt && !i.cancelledAt && i.expiresAt > at;
   return {
+    async renewBootstrapInvitation(invitation) {
+      write(() => {
+        const existing = invitations
+          .values()
+          .find(
+            (item) =>
+              item.email === invitation.email && item.createdBy === "bootstrap",
+          );
+        if (existing?.cancelledAt) return;
+        if (existing?.usedAt) {
+          if (!canRecoverBootstrap?.(existing.email)) return;
+        } else if (existing && existing.expiresAt > invitation.createdAt) {
+          return;
+        }
+        const id = existing?.id ?? invitation.id;
+        invitations.set(id, {
+          ...invitation,
+          id,
+          role: existing?.role ?? invitation.role,
+        });
+      });
+    },
     async putInvitation(invitation) {
       invitations.set(invitation.id, invitation);
     },

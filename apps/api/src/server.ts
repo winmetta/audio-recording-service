@@ -59,7 +59,15 @@ const dataRoot = join(
 process.umask(0o077);
 mkdirSync(dataRoot, { recursive: true, mode: 0o700 });
 const database = new DatabaseSync(join(dataRoot, "local.sqlite"));
-const store = createSqliteStore(database);
+// Recovery is explicit and only for a stopped local instance whose first
+// sign-in was interrupted before Better Auth wrote the account.
+const recoverBootstrap = process.env.RECOVER_BOOTSTRAP_INVITES === "1";
+const store = createSqliteStore(
+  database,
+  (email) =>
+    recoverBootstrap &&
+    !database.prepare('SELECT 1 FROM "user" WHERE email = ?').get(email),
+);
 await seedSample(store, new Date());
 if (!(await store.getCurrentAgreement()))
   await store.putAgreement({

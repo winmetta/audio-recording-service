@@ -53,6 +53,12 @@ only runs use `data/invite-only/` and have separate accounts and sessions. Set
 Prior in-memory records have no persistent database to migrate. Old files in
 `data/blobs/` are left in place without being attached to new records.
 
+If a first sign-in was interrupted after consuming a bootstrap invitation,
+stop the local API and restart the same mode and port once with
+`RECOVER_BOOTSTRAP_INVITES=1` (for example,
+`RECOVER_BOOTSTRAP_INVITES=1 just dev-api`). SQLite reopens a consumed bootstrap
+invitation only if the account is absent. Cancelled invitations stay closed.
+
 ## Endpoints
 
 | Method and path                                                                                                                | Who                           | What                                                                                                                                                                                                 |
