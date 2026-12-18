@@ -139,6 +139,10 @@ if (!devMode) {
     },
   });
   await (await auth.$context).runMigrations();
+  await store.reconcileBootstrapInvitations(
+    bootstrapRoles,
+    new Date().toISOString(),
+  );
   for (const [email, role] of bootstrapRoles) {
     await inviteFirst(store, email, role, new Date());
   }

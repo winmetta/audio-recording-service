@@ -89,30 +89,9 @@ export function createAuth(config: AuthConfig) {
         // the link itself is single-use and short-lived.
         sendMagicLink: async ({ email, url }) => {
           const address = normalizeEmail(email);
-          // Only people who can actually sign in get an email: an existing
-          // account or a valid invitation. Anyone else gets the same answer
-          // from the endpoint but no mail, so the form cannot be used to spam.
           const ctx = await auth.$context;
           const user = await ctx.internalAdapter.findUserByEmail(address);
-          const at = now();
-          const reserved =
-            user === null &&
-            (await config.refreshBootstrapInvite?.(address, at));
-          let known =
-            user !== null ||
-            (await config.store.hasValidInvitation(address, at.toISOString()));
-          if (!known && config.openSignIn && !reserved) {
-            await config.store.putInvitation({
-              id: crypto.randomUUID(),
-              email: address,
-              role: "contributor",
-              createdBy: "dev-open-sign-in",
-              createdAt: at.toISOString(),
-              expiresAt: new Date(at.getTime() + 60 * 60 * 1000).toISOString(),
-            });
-            known = true;
-          }
-          if (known) await config.mailer.send(buildSignInEmail(address, url));
+          await deliverMagicLink(config, address, url, now(), user !== null);
         },
       }),
     ],
@@ -135,6 +114,35 @@ export function createAuth(config: AuthConfig) {
     },
   });
   return auth;
+}
+
+/** Send links only to accounts or invitees, except for local open sign-in. */
+async function deliverMagicLink(
+  config: AuthConfig,
+  address: string,
+  url: string,
+  at: Date,
+  hasAccount: boolean,
+) {
+  if (!hasAccount) {
+    const reserved = await config.refreshBootstrapInvite?.(address, at);
+    const invited = await config.store.hasValidInvitation(
+      address,
+      at.toISOString(),
+    );
+    if (!invited) {
+      if (!config.openSignIn || reserved) return;
+      await config.store.putInvitation({
+        id: crypto.randomUUID(),
+        email: address,
+        role: "contributor",
+        createdBy: "dev-open-sign-in",
+        createdAt: at.toISOString(),
+        expiresAt: new Date(at.getTime() + 60 * 60 * 1000).toISOString(),
+      });
+    }
+  }
+  await config.mailer.send(buildSignInEmail(address, url));
 }
 
 export type Auth = ReturnType<typeof createAuth>;

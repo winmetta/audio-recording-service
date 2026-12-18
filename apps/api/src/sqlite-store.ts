@@ -15,11 +15,12 @@ import type {
   Store,
 } from "./ports.js";
 
-type OpenCollection = <T>(name: string) => {
+type Records<T> = {
   get(key: string): T | undefined;
   values(): T[];
   set(key: string, value: T): void;
 };
+type OpenCollection = <T>(name: string) => Records<T>;
 type Transaction = <T>(change: () => T) => T;
 
 /** Application persistence. Each compound write runs in one SQLite transaction. */
@@ -187,6 +188,34 @@ function requestOperations(
     async listRequests() {
       return requests.values();
     },
+    ...claimOperations(requests, write),
+    async assignRequest(id, userId) {
+      return write(() => {
+        const request = requests.get(id);
+        if (!request) return null;
+        if (!request.assignees.includes(userId)) request.assignees.push(userId);
+        requests.set(id, request);
+        return request;
+      });
+    },
+    async addInstructionVersion(id, text, at) {
+      return write(() => {
+        const request = requests.get(id);
+        if (!request) return null;
+        const version = (request.instructions.at(-1)?.version ?? 0) + 1;
+        request.instructions.push({ version, text, createdAt: at });
+        requests.set(id, request);
+        return request;
+      });
+    },
+  };
+}
+
+function claimOperations(
+  requests: Records<RecordingRequest>,
+  write: Transaction,
+): Pick<Store, "claimRequest" | "releaseClaim"> {
+  return {
     async claimRequest(id, userId): Promise<ClaimResult> {
       return write(() => {
         const request = requests.get(id);
@@ -207,25 +236,6 @@ function requestOperations(
         request.claims = request.claims.filter((c) => c !== userId);
         requests.set(id, request);
         return "released";
-      });
-    },
-    async assignRequest(id, userId) {
-      return write(() => {
-        const request = requests.get(id);
-        if (!request) return null;
-        if (!request.assignees.includes(userId)) request.assignees.push(userId);
-        requests.set(id, request);
-        return request;
-      });
-    },
-    async addInstructionVersion(id, text, at) {
-      return write(() => {
-        const request = requests.get(id);
-        if (!request) return null;
-        const version = (request.instructions.at(-1)?.version ?? 0) + 1;
-        request.instructions.push({ version, text, createdAt: at });
-        requests.set(id, request);
-        return request;
       });
     },
   };
@@ -285,6 +295,7 @@ function invitationOperations(
   Store,
   | "putInvitation"
   | "renewBootstrapInvitation"
+  | "reconcileBootstrapInvitations"
   | "listInvitations"
   | "cancelInvitation"
   | "hasValidInvitation"
@@ -294,30 +305,7 @@ function invitationOperations(
   const isValid = (i: Invitation, email: string, at: string) =>
     i.email === email && !i.usedAt && !i.cancelledAt && i.expiresAt > at;
   return {
-    async renewBootstrapInvitation(invitation) {
-      write(() => {
-        const existing = invitations
-          .values()
-          .find(
-            (item) =>
-              item.email === invitation.email && item.createdBy === "bootstrap",
-          );
-        if (existing?.cancelledAt) return;
-        if (existing?.usedAt) {
-          if (!canRecoverBootstrap?.(existing.email)) return;
-        } else if (
-          existing?.role === invitation.role &&
-          existing.expiresAt > invitation.createdAt
-        ) {
-          return;
-        }
-        const id = existing?.id ?? invitation.id;
-        invitations.set(id, {
-          ...invitation,
-          id,
-        });
-      });
-    },
+    ...bootstrapInvitationOperations(invitations, write, canRecoverBootstrap),
     async putInvitation(invitation) {
       invitations.set(invitation.id, invitation);
     },
@@ -340,11 +328,69 @@ function invitationOperations(
       return write(() => {
         const valid = invitations.values().filter((i) => isValid(i, email, at));
         const found =
-          valid.find((i) => i.createdBy !== "bootstrap") ?? valid[0];
+          valid.find(
+            (i) =>
+              i.createdBy !== "bootstrap" && i.createdBy !== "dev-open-sign-in",
+          ) ??
+          valid.find((i) => i.createdBy === "bootstrap") ??
+          valid[0];
         if (!found) return null;
         found.usedAt = at;
         invitations.set(found.id, found);
         return found;
+      });
+    },
+  };
+}
+
+function bootstrapInvitationOperations(
+  invitations: Records<Invitation>,
+  write: Transaction,
+  canRecoverBootstrap?: (email: string) => boolean,
+): Pick<Store, "renewBootstrapInvitation" | "reconcileBootstrapInvitations"> {
+  return {
+    async reconcileBootstrapInvitations(roles, at) {
+      write(() => {
+        for (const invite of invitations.values()) {
+          if (invite.usedAt || invite.cancelledAt) continue;
+          const role = roles.get(invite.email);
+          if (
+            (invite.createdBy === "bootstrap" && !role) ||
+            (invite.createdBy === "dev-open-sign-in" && role)
+          ) {
+            invitations.set(invite.id, { ...invite, cancelledAt: at });
+          } else if (
+            invite.createdBy === "bootstrap" &&
+            role &&
+            invite.role !== role
+          ) {
+            invitations.set(invite.id, { ...invite, role });
+          }
+        }
+      });
+    },
+    async renewBootstrapInvitation(invitation) {
+      write(() => {
+        const existing = invitations
+          .values()
+          .find(
+            (item) =>
+              item.email === invitation.email && item.createdBy === "bootstrap",
+          );
+        if (existing?.cancelledAt) return;
+        if (existing?.usedAt) {
+          if (!canRecoverBootstrap?.(existing.email)) return;
+        } else if (
+          existing?.role === invitation.role &&
+          existing.expiresAt > invitation.createdAt
+        ) {
+          return;
+        }
+        const id = existing?.id ?? invitation.id;
+        invitations.set(id, {
+          ...invitation,
+          id,
+        });
       });
     },
   };

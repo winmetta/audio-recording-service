@@ -10,60 +10,69 @@ import { setupAuth } from "./auth-helpers.js";
 import { inviteFirst, seedSample } from "../src/seed.js";
 import { createSqliteStore } from "../src/sqlite-store.js";
 
+const makeApp = (
+  database: DatabaseSync,
+  blobs: ReturnType<typeof createFsBlobStore>,
+) =>
+  createApp({
+    auth: {
+      async authenticate() {
+        return { userId: "sample-user", roles: ["curator"] };
+      },
+    },
+    store: createSqliteStore(database),
+    blobs,
+  });
+const submit = (app: ReturnType<typeof makeApp>) =>
+  app.request("/requests/sample-request/takes", {
+    method: "POST",
+    headers: {
+      "content-type": "audio/webm",
+      "x-duration-ms": "1000",
+      "idempotency-key": "sample-key",
+    },
+    body: new Uint8Array(WEBM),
+  });
+
+async function persistTake(
+  path: string,
+  blobs: ReturnType<typeof createFsBlobStore>,
+  now: Date,
+): Promise<string> {
+  using db = new DatabaseSync(path);
+  const store = createSqliteStore(db);
+  await seedSample(store, now);
+  expect(await store.claimRequest("sample-request", "sample-user")).toBe(
+    "claimed",
+  );
+  const app = makeApp(db, blobs);
+  await store.putAgreement({
+    version: "v1",
+    texts: { en: "Synthetic fixture", my: "Synthetic fixture" },
+    publishedAt: now.toISOString(),
+  });
+  const accepted = await app.request("/agreement/accept", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      agreementVersion: "v1",
+      ageConfirmed: true,
+      credit: "anonymous",
+    }),
+  });
+  expect(accepted.status).toBe(201);
+  const uploaded = await submit(app);
+  expect(uploaded.status).toBe(201);
+  return (await uploaded.json()).id;
+}
+
 it("keeps claims and private recording bytes across restarts", async () => {
   const root = await mkdtemp(join(tmpdir(), "recording-storage-"));
   try {
     const path = join(root, "local.sqlite");
     const now = new Date("2026-12-06T00:00:00Z");
     const blobs = createFsBlobStore(join(root, "blobs"));
-    const makeApp = (database: DatabaseSync) =>
-      createApp({
-        auth: {
-          async authenticate() {
-            return { userId: "sample-user", roles: ["curator"] };
-          },
-        },
-        store: createSqliteStore(database),
-        blobs,
-      });
-    const submit = (app: ReturnType<typeof makeApp>) =>
-      app.request("/requests/sample-request/takes", {
-        method: "POST",
-        headers: {
-          "content-type": "audio/webm",
-          "x-duration-ms": "1000",
-          "idempotency-key": "sample-key",
-        },
-        body: new Uint8Array(WEBM),
-      });
-    let takeId: string;
-    {
-      using db = new DatabaseSync(path);
-      const store = createSqliteStore(db);
-      await seedSample(store, now);
-      expect(await store.claimRequest("sample-request", "sample-user")).toBe(
-        "claimed",
-      );
-      const app = makeApp(db);
-      await store.putAgreement({
-        version: "v1",
-        texts: { en: "Synthetic fixture", my: "Synthetic fixture" },
-        publishedAt: now.toISOString(),
-      });
-      const accepted = await app.request("/agreement/accept", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          agreementVersion: "v1",
-          ageConfirmed: true,
-          credit: "anonymous",
-        }),
-      });
-      expect(accepted.status).toBe(201);
-      const uploaded = await submit(app);
-      expect(uploaded.status).toBe(201);
-      ({ id: takeId } = await uploaded.json());
-    }
+    const takeId = await persistTake(path, blobs, now);
     {
       using db = new DatabaseSync(path);
       const store = createSqliteStore(db);
@@ -71,7 +80,7 @@ it("keeps claims and private recording bytes across restarts", async () => {
       const request = await store.getRequest("sample-request");
       expect(request?.claims).toEqual(["sample-user"]);
       expect(request?.createdAt).toBe(now.toISOString());
-      const app = makeApp(db);
+      const app = makeApp(db, blobs);
       const queue = await app.request("/takes");
       expect(await queue.json()).toEqual([
         expect.objectContaining({ id: takeId }),

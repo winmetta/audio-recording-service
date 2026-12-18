@@ -47,3 +47,34 @@ it("renews an expired bootstrap invite without reopening a cancelled one", async
   await inviteFirst(store, email, "admin", new Date(later));
   expect(await store.hasValidInvitation(email, later)).toBe(false);
 });
+
+it("revokes removed bootstrap grants and orders explicit, bootstrap and open invites", async () => {
+  const { store } = await setup();
+  const at = "2026-12-04T00:00:00Z";
+  const now = new Date(at);
+  const current = "new-admin@example.test";
+  const former = "old-admin@example.test";
+  await inviteFirst(store, former, "admin", now);
+  const invite = {
+    id: "open",
+    email: current,
+    role: "contributor" as const,
+    createdBy: "dev-open-sign-in",
+    createdAt: at,
+    expiresAt: "2026-12-05T00:00:00Z",
+  };
+  await store.putInvitation(invite);
+  await store.reconcileBootstrapInvitations(new Map([[current, "admin"]]), at);
+  expect(await store.consumeInvitation(former, at)).toBeNull();
+  expect(await store.hasValidInvitation(current, at)).toBe(false);
+  await inviteFirst(store, current, "admin", now);
+  // Simulate an open invitation that existed alongside a configured invite.
+  await store.putInvitation({ ...invite, id: "another-open" });
+  await store.putInvitation({
+    ...invite,
+    id: "manual",
+    createdBy: "admin-user",
+  });
+  expect((await store.consumeInvitation(current, at))?.id).toBe("manual");
+  expect((await store.consumeInvitation(current, at))?.role).toBe("admin");
+});

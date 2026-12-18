@@ -4,6 +4,7 @@ import type {
   Invitation,
   Principal,
   RecordingRequest,
+  Role,
   StoredReport,
   Take,
   TakeDecision,
@@ -77,6 +78,11 @@ export interface Store {
     decision: TakeDecision,
   ): Promise<DecideResult>;
 
+  /** Revokes unused local grants that no longer match bootstrap configuration. */
+  reconcileBootstrapInvitations(
+    roles: ReadonlyMap<string, Role>,
+    at: string,
+  ): Promise<void>;
   /** Seeds or renews a local bootstrap invite atomically, respecting cancellation. */
   renewBootstrapInvitation(invitation: Invitation): Promise<void>;
   putInvitation(invitation: Invitation): Promise<void>;
