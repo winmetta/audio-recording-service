@@ -4,7 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import { serve } from "@hono/node-server";
 import { createApp } from "./app.js";
 import { betterAuthPort, createAuth } from "./auth.js";
-import { roles, type Principal, type Role } from "./domain.js";
+import { normalizeEmail, roles, type Principal, type Role } from "./domain.js";
 import { createFsBlobStore } from "./fs-blob-store.js";
 import { createDevInbox } from "./mailer.js";
 import { createSqliteStore } from "./sqlite-store.js";
@@ -105,6 +105,13 @@ let deps: Deps = {
 let mode = "dev auth";
 const inbox = createDevInbox();
 if (!devMode) {
+  const bootstrapRoles = new Map<string, Role>();
+  for (const [email, role] of [
+    [process.env.BOOTSTRAP_ADMIN_EMAIL, "admin"],
+    [process.env.BOOTSTRAP_CURATOR_EMAIL, "curator"],
+  ] as const) {
+    if (email) bootstrapRoles.set(normalizeEmail(email), role);
+  }
   const auth = createAuth({
     store,
     database,
@@ -114,6 +121,12 @@ if (!devMode) {
     // Local runs let any email sign in as a contributor. OPEN_SIGN_IN=0 turns
     // that off to try the real invitation rule.
     openSignIn,
+    async refreshBootstrapInvite(email, now) {
+      const role = bootstrapRoles.get(email);
+      if (!role) return false;
+      await inviteFirst(store, email, role, now);
+      return true;
+    },
     // Local email capture: mail is kept in the dev inbox, not delivered. Real
     // email delivery is a later slice. Never run this mode on a shared host.
     mailer: {
@@ -126,12 +139,8 @@ if (!devMode) {
     },
   });
   await (await auth.$context).runMigrations();
-  const firsts: [string | undefined, Role][] = [
-    [process.env.BOOTSTRAP_ADMIN_EMAIL, "admin"],
-    [process.env.BOOTSTRAP_CURATOR_EMAIL, "curator"],
-  ];
-  for (const [email, role] of firsts) {
-    if (email) await inviteFirst(store, email, role, new Date());
+  for (const [email, role] of bootstrapRoles) {
+    await inviteFirst(store, email, role, new Date());
   }
   deps = {
     ...deps,

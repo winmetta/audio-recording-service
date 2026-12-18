@@ -3,8 +3,9 @@
 The local recording API is a Hono HTTP API for targets, requests, claiming,
 agreement acceptance, take upload and
 reports. Application records and Better Auth data are stored in SQLite.
-Original recordings are stored on private local disk. Both are behind the
-interfaces in `src/ports.ts`.
+Original recordings are stored on private local disk. Application records and
+recording files use `Store` and `BlobStore` from
+`src/ports.ts`. Better Auth uses `AuthConfig.database` in `src/auth.ts`.
 
 ## Run
 
@@ -36,7 +37,8 @@ The server needs one of two local modes and refuses to start without either:
   `admin@example.test`, and `BOOTSTRAP_CURATOR_EMAIL` (`curator@example.test` in
   `just dev-api`) pre-invites the first curator the same way, for 24 hours.
   Bootstrap invitations
-  are renewed on restart if they expire unused. Used and cancelled invitations
+  are renewed on restart or when a configured address requests a link after an
+  unused invitation expires. Used and cancelled invitations
   stay closed.
   Both local modes start with one synthetic sample request
   to claim (`src/seed.ts`).

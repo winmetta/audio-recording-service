@@ -20,6 +20,9 @@ export async function setupAuth(
     devInbox?: boolean;
     openSignIn?: boolean;
     database?: DatabaseSync;
+    refreshBootstrapInvite?: Parameters<
+      typeof createAuth
+    >[0]["refreshBootstrapInvite"];
   } = {},
 ) {
   const store = options.database
@@ -45,6 +48,7 @@ export async function setupAuth(
     trustedOrigins: [WEB],
     mailer: inbox.mailer,
     openSignIn: options.openSignIn,
+    refreshBootstrapInvite: options.refreshBootstrapInvite,
     now: () => clock,
   });
   if (options.database) await (await auth.$context).runMigrations();
@@ -76,6 +80,22 @@ export async function setupAuth(
     });
   }
 
+  return {
+    app,
+    auth,
+    store,
+    sent,
+    inbox,
+    invite,
+    ...authRequests(app, sent),
+    advance: (ms: number) => void (clock = new Date(clock.getTime() + ms)),
+  };
+}
+
+function authRequests(
+  app: ReturnType<typeof createApp>,
+  sent: { length: number; at(index: number): { url: string } | undefined },
+) {
   const request = (path: string, init: RequestInit & { ip?: string } = {}) => {
     const headers = new Headers(init.headers);
     if (!headers.has("origin")) headers.set("origin", WEB);
@@ -112,17 +132,5 @@ export async function setupAuth(
       headers: { ...(cookie ? { cookie } : {}), ...(init.headers as object) },
     });
 
-  return {
-    app,
-    auth,
-    store,
-    sent,
-    inbox,
-    invite,
-    request,
-    requestLink,
-    signIn,
-    as,
-    advance: (ms: number) => void (clock = new Date(clock.getTime() + ms)),
-  };
+  return { request, requestLink, signIn, as };
 }

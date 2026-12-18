@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { inviteFirst } from "../src/seed.js";
 import { setupAuth } from "./auth-helpers.js";
 
 const json = { "content-type": "application/json" };
@@ -207,4 +208,19 @@ describe("cross-site and abuse protection", () => {
       200,
     );
   });
+});
+
+it("renews a configured bootstrap invite before open sign-in can assign contributor", async () => {
+  const email = "first-admin@example.test";
+  const s = await setupAuth({
+    openSignIn: true,
+    async refreshBootstrapInvite(address, now): Promise<boolean> {
+      if (address !== email) return false;
+      await inviteFirst(s.store, address, "admin", now);
+      return true;
+    },
+  });
+  await inviteFirst(s.store, email, "admin", new Date("2026-12-01T00:00:00Z"));
+  const cookie = await s.signIn(email);
+  expect((await s.as(cookie, "/invitations")).status).toBe(200);
 });

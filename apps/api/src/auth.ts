@@ -22,6 +22,8 @@ export interface AuthConfig {
    * set it for a real deployment: it turns the invitation rule off.
    */
   openSignIn?: boolean;
+  /** Refreshes a configured local bootstrap invite and reserves that address. */
+  refreshBootstrapInvite?: (email: string, now: Date) => Promise<boolean>;
   now?: () => Date;
 }
 
@@ -93,10 +95,13 @@ export function createAuth(config: AuthConfig) {
           const ctx = await auth.$context;
           const user = await ctx.internalAdapter.findUserByEmail(address);
           const at = now();
+          const reserved =
+            user === null &&
+            (await config.refreshBootstrapInvite?.(address, at));
           let known =
             user !== null ||
             (await config.store.hasValidInvitation(address, at.toISOString()));
-          if (!known && config.openSignIn) {
+          if (!known && config.openSignIn && !reserved) {
             await config.store.putInvitation({
               id: crypto.randomUUID(),
               email: address,
