@@ -23,7 +23,7 @@ type OpenCollection = <T>(name: string) => {
 type Transaction = <T>(change: () => T) => T;
 
 /** Application persistence. Each compound write runs in one SQLite transaction. */
-export function createSqliteStore(db: DatabaseSync): Store {
+function initializeRecords(db: DatabaseSync) {
   db.exec(`
     PRAGMA busy_timeout = 5000;
     CREATE TABLE IF NOT EXISTS app_records (
@@ -73,6 +73,11 @@ export function createSqliteStore(db: DatabaseSync): Store {
     }
   }
 
+  return { collection, write };
+}
+
+export function createSqliteStore(db: DatabaseSync): Store {
+  const { collection, write } = initializeRecords(db);
   const targets = collection<Target>("targets");
   const acceptances = collection<AgreementAcceptance>("acceptances");
   const reports = collection<StoredReport>("reports");
@@ -99,8 +104,10 @@ export function createSqliteStore(db: DatabaseSync): Store {
     },
     async putAgreement(next) {
       return write(() => {
+        if (agreements.get(next.version)) return false;
         agreements.set(next.version, next);
         metadata.set("currentAgreement", next.version);
+        return true;
       });
     },
     async putAcceptance(acceptance) {

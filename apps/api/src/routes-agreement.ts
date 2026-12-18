@@ -159,6 +159,8 @@ agreementRoutes.put("/agreement", requireRole("admin"), async (c) => {
     texts: body.data.texts,
     publishedAt: c.var.deps.now().toISOString(),
   };
-  await c.var.deps.store.putAgreement(agreement);
+  if (!(await c.var.deps.store.putAgreement(agreement))) {
+    return c.json({ error: "agreement-version-exists" }, 409);
+  }
   return c.json(agreement, 201);
 });

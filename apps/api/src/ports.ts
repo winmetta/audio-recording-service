@@ -54,7 +54,8 @@ export interface Store {
   ): Promise<RecordingRequest | null>;
 
   getCurrentAgreement(): Promise<Agreement | null>;
-  putAgreement(agreement: Agreement): Promise<void>;
+  /** Publishes a new version. Returns false if the immutable version exists. */
+  putAgreement(agreement: Agreement): Promise<boolean>;
   putAcceptance(acceptance: AgreementAcceptance): Promise<void>;
   getAcceptance(
     userId: string,

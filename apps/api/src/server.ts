@@ -31,6 +31,12 @@ const devAuth: AuthPort = {
 };
 
 const devMode = process.env.DEV_AUTH === "1";
+const openSignIn = process.env.OPEN_SIGN_IN !== "0";
+const dataMode = devMode
+  ? "header-auth"
+  : openSignIn
+    ? "open-sign-in"
+    : "invite-only";
 const webOrigin = process.env.WEB_ORIGIN ?? "http://localhost:6020";
 const port = Number(process.env.PORT ?? 6021);
 const apiUrl = process.env.BETTER_AUTH_URL ?? `http://127.0.0.1:${port}`;
@@ -47,7 +53,7 @@ if (!devMode && secret.length < 32) {
 // Keep header-auth data separate from cookie-auth data, even on the same port.
 const dataRoot = join(
   process.env.LOCAL_DATA_DIR ?? "data",
-  devMode ? "header-auth" : "sign-in",
+  dataMode,
   String(port),
 );
 process.umask(0o077);
@@ -99,7 +105,7 @@ if (!devMode) {
     trustedOrigins: [webOrigin],
     // Local runs let any email sign in as a contributor. OPEN_SIGN_IN=0 turns
     // that off to try the real invitation rule.
-    openSignIn: process.env.OPEN_SIGN_IN !== "0",
+    openSignIn,
     // Local email capture: mail is kept in the dev inbox, not delivered. Real
     // email delivery is a later slice. Never run this mode on a shared host.
     mailer: {
@@ -126,9 +132,7 @@ if (!devMode) {
     trustedOrigins: [webOrigin],
     devInbox: inbox,
   };
-  mode = `Better Auth${
-    process.env.OPEN_SIGN_IN === "0" ? "" : ", ANY EMAIL CAN SIGN IN"
-  }`;
+  mode = `Better Auth${openSignIn ? ", ANY EMAIL CAN SIGN IN" : ""}`;
 }
 const app = createApp(deps);
 serve({ fetch: app.fetch, port, hostname: "127.0.0.1" }, () => {

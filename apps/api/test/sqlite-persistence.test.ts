@@ -66,3 +66,21 @@ it("keeps the invited account and session across SQLite connections", async () =
     await rm(root, { recursive: true, force: true });
   }
 });
+
+it("keeps published agreement versions immutable", async () => {
+  using database = new DatabaseSync(":memory:");
+  const store = createSqliteStore(database);
+  const original = {
+    version: "draft-0",
+    texts: { en: "Original draft", my: "Synthetic fixture" },
+    publishedAt: "2026-12-06T00:00:00Z",
+  };
+  expect(await store.putAgreement(original)).toBe(true);
+  expect(
+    await store.putAgreement({
+      ...original,
+      texts: { ...original.texts, en: "Changed draft" },
+    }),
+  ).toBe(false);
+  expect(await store.getCurrentAgreement()).toEqual(original);
+});

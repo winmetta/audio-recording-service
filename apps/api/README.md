@@ -47,7 +47,8 @@ The server needs one of two local modes and refuses to start without either:
 on `127.0.0.1`. It refuses to start without the flag. It is for a developer's own
 machine only. Stop it with Ctrl-C. Recordings are written under the git-ignored
 `apps/api/data/` directory. Each auth mode and API
-port has its own directory, for example `data/sign-in/6021/`. Set
+port has its own directory, for example `data/open-sign-in/6021/`. Invitation-
+only runs use `data/invite-only/` and have separate accounts and sessions. Set
 `LOCAL_DATA_DIR` to use another parent directory. Use synthetic data only.
 Prior in-memory records have no persistent database to migrate. Old files in
 `data/blobs/` are left in place without being attached to new records.
