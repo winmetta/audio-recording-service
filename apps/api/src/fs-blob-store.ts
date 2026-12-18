@@ -14,12 +14,24 @@ export function createFsBlobStore(root: string): BlobStore {
   return {
     async put(key, bytes) {
       const path = pathFor(key);
-      await mkdir(dirname(path), { recursive: true, mode: 0o700 });
+      const directory = dirname(path);
+      await mkdir(directory, { recursive: true, mode: 0o700 });
       const file = await open(path, "wx", 0o600);
       try {
         await file.writeFile(bytes);
         await file.sync();
         await file.close();
+        // Flush the new file's directory entry and any new ancestor entries.
+        const storageParent = dirname(base);
+        for (let parent = directory; ; parent = dirname(parent)) {
+          const handle = await open(parent, "r");
+          try {
+            await handle.sync();
+          } finally {
+            await handle.close();
+          }
+          if (parent === storageParent) break;
+        }
       } catch (error) {
         await file.close().catch(() => {});
         await rm(path, { force: true }).catch(() => {});

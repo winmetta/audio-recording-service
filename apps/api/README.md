@@ -36,7 +36,8 @@ The server needs one of two local modes and refuses to start without either:
   `admin@example.test`, and `BOOTSTRAP_CURATOR_EMAIL` (`curator@example.test` in
   `just dev-api`) pre-invites the first curator the same way, for 24 hours.
   Bootstrap invitations
-  are created once per address in each local database.
+  are renewed on restart if they expire unused. Used and cancelled invitations
+  stay closed.
   Both local modes start with one synthetic sample request
   to claim (`src/seed.ts`).
 - **`DEV_AUTH=1`**: header auth for quick checks, described next.

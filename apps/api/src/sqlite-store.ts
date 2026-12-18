@@ -15,6 +15,13 @@ import type {
   Store,
 } from "./ports.js";
 
+type OpenCollection = <T>(name: string) => {
+  get(key: string): T | undefined;
+  values(): T[];
+  set(key: string, value: T): void;
+};
+type Transaction = <T>(change: () => T) => T;
+
 /** Application persistence. Each compound write runs in one SQLite transaction. */
 export function createSqliteStore(db: DatabaseSync): Store {
   db.exec(`
@@ -67,17 +74,10 @@ export function createSqliteStore(db: DatabaseSync): Store {
   }
 
   const targets = collection<Target>("targets");
-  const requests = collection<RecordingRequest>("requests");
   const acceptances = collection<AgreementAcceptance>("acceptances");
-  const takes = collection<Take>("takes");
-  const takeByKey = collection<string>("takeByKey");
   const reports = collection<StoredReport>("reports");
-  const invitations = collection<Invitation>("invitations");
   const agreements = collection<Agreement>("agreements");
   const metadata = collection<string>("metadata");
-
-  const isValid = (i: Invitation, email: string, at: string) =>
-    i.email === email && !i.usedAt && !i.cancelledAt && i.expiresAt > at;
 
   return {
     async putTarget(target) {
@@ -91,6 +91,70 @@ export function createSqliteStore(db: DatabaseSync): Store {
       return targets.values();
     },
 
+    ...requestOperations(collection, write),
+
+    async getCurrentAgreement() {
+      const version = metadata.get("currentAgreement");
+      return version === undefined ? null : (agreements.get(version) ?? null);
+    },
+    async putAgreement(next) {
+      return write(() => {
+        agreements.set(next.version, next);
+        metadata.set("currentAgreement", next.version);
+      });
+    },
+    async putAcceptance(acceptance) {
+      acceptances.set(
+        JSON.stringify([acceptance.userId, acceptance.agreementVersion]),
+        acceptance,
+      );
+    },
+    async getAcceptance(userId, version) {
+      const found = acceptances.get(JSON.stringify([userId, version]));
+      return found ?? null;
+    },
+
+    ...takeOperations(collection, write),
+
+    ...invitationOperations(collection, write),
+
+    async putReport(report) {
+      reports.set(report.id, report);
+    },
+    async listReports({ handled }) {
+      return reports
+        .values()
+        .filter((r) => handled === undefined || r.handled === handled);
+    },
+    async markReportHandled(id, adminId, at) {
+      return write(() => {
+        const report = reports.get(id);
+        if (!report) return null;
+        report.handled = true;
+        report.handledBy = adminId;
+        report.handledAt = at;
+        reports.set(id, report);
+        return report;
+      });
+    },
+  };
+}
+
+function requestOperations(
+  collection: OpenCollection,
+  write: Transaction,
+): Pick<
+  Store,
+  | "putRequest"
+  | "getRequest"
+  | "listRequests"
+  | "claimRequest"
+  | "releaseClaim"
+  | "assignRequest"
+  | "addInstructionVersion"
+> {
+  const requests = collection<RecordingRequest>("requests");
+  return {
     async putRequest(request) {
       requests.set(request.id, request);
     },
@@ -142,28 +206,19 @@ export function createSqliteStore(db: DatabaseSync): Store {
         return request;
       });
     },
+  };
+}
 
-    async getCurrentAgreement() {
-      const version = metadata.get("currentAgreement");
-      return version === undefined ? null : (agreements.get(version) ?? null);
-    },
-    async putAgreement(next) {
-      return write(() => {
-        agreements.set(next.version, next);
-        metadata.set("currentAgreement", next.version);
-      });
-    },
-    async putAcceptance(acceptance) {
-      acceptances.set(
-        JSON.stringify([acceptance.userId, acceptance.agreementVersion]),
-        acceptance,
-      );
-    },
-    async getAcceptance(userId, version) {
-      const found = acceptances.get(JSON.stringify([userId, version]));
-      return found ?? null;
-    },
-
+function takeOperations(
+  collection: OpenCollection,
+  write: Transaction,
+): Pick<
+  Store,
+  "createTake" | "listTakesByUser" | "getTake" | "listTakes" | "decideTake"
+> {
+  const takes = collection<Take>("takes");
+  const takeByKey = collection<string>("takeByKey");
+  return {
     async createTake(take) {
       return write(() => {
         const key = JSON.stringify([take.userId, take.idempotencyKey]);
@@ -197,7 +252,24 @@ export function createSqliteStore(db: DatabaseSync): Store {
         return "decided";
       });
     },
+  };
+}
 
+function invitationOperations(
+  collection: OpenCollection,
+  write: Transaction,
+): Pick<
+  Store,
+  | "putInvitation"
+  | "listInvitations"
+  | "cancelInvitation"
+  | "hasValidInvitation"
+  | "consumeInvitation"
+> {
+  const invitations = collection<Invitation>("invitations");
+  const isValid = (i: Invitation, email: string, at: string) =>
+    i.email === email && !i.usedAt && !i.cancelledAt && i.expiresAt > at;
+  return {
     async putInvitation(invitation) {
       invitations.set(invitation.id, invitation);
     },
@@ -223,26 +295,6 @@ export function createSqliteStore(db: DatabaseSync): Store {
         found.usedAt = at;
         invitations.set(found.id, found);
         return found;
-      });
-    },
-
-    async putReport(report) {
-      reports.set(report.id, report);
-    },
-    async listReports({ handled }) {
-      return reports
-        .values()
-        .filter((r) => handled === undefined || r.handled === handled);
-    },
-    async markReportHandled(id, adminId, at) {
-      return write(() => {
-        const report = reports.get(id);
-        if (!report) return null;
-        report.handled = true;
-        report.handledBy = adminId;
-        report.handledAt = at;
-        reports.set(id, report);
-        return report;
       });
     },
   };

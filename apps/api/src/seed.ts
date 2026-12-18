@@ -46,15 +46,18 @@ export async function inviteFirst(
   now: Date,
 ): Promise<void> {
   const address = normalizeEmail(email);
+  const at = now.toISOString();
+  const existing = (await store.listInvitations()).find(
+    (invitation) =>
+      invitation.email === address && invitation.createdBy === "bootstrap",
+  );
   if (
-    (await store.listInvitations()).some(
-      (invitation) =>
-        invitation.email === address && invitation.createdBy === "bootstrap",
-    )
+    existing &&
+    (existing.usedAt || existing.cancelledAt || existing.expiresAt > at)
   )
     return;
   await store.putInvitation({
-    id: crypto.randomUUID(),
+    id: existing?.id ?? crypto.randomUUID(),
     email: address,
     role,
     createdBy: "bootstrap",

@@ -33,3 +33,17 @@ describe("first invitations for a local run", () => {
     expect(invitations[0]!.expiresAt).toBe("2026-12-05T12:00:00.000Z");
   });
 });
+
+it("renews an expired bootstrap invite without reopening a cancelled one", async () => {
+  const { store } = await setup();
+  const email = "sample-admin@example.test";
+  await inviteFirst(store, email, "admin", new Date("2026-12-04T00:00:00Z"));
+  const later = "2026-12-06T00:00:00Z";
+  await inviteFirst(store, email, "admin", new Date(later));
+  const invitations = await store.listInvitations();
+  expect(invitations).toHaveLength(1);
+  expect(await store.hasValidInvitation(email, later)).toBe(true);
+  await store.cancelInvitation(invitations[0]!.id, later);
+  await inviteFirst(store, email, "admin", new Date(later));
+  expect(await store.hasValidInvitation(email, later)).toBe(false);
+});
