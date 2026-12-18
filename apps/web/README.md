@@ -1,9 +1,9 @@
 # apps/web: recording web app
 
-Stage 3 of [docs/proposal.md](../../docs/proposal.md): the browser recorder,
-connected to the local API ([apps/api](../api/README.md)). A Vite, React and
-Tailwind single-page app for Chromium browsers. A volunteer signs in with an
-emailed link, claims a request, accepts the agreement, records, listens and
+The browser recorder connects to the local API ([apps/api](../api/README.md)).
+It is a Vite, React and Tailwind single-page app for Chromium browsers.
+A volunteer signs in with an emailed link, claims a request, accepts the
+agreement, records, listens and
 sends one take, and can send a report. Everything runs locally with in-memory
 data.
 
@@ -39,7 +39,7 @@ same two rules (see `vite.config.ts`).
 Each screen has its own path (`/record/list`, `/record/new/<request id>`,
 `/manage/list`, `/manage/new-request`, `/manage/new-target`, `/review/list`,
 `/admin/invitations`, `/admin/reports`, `/admin/agreement`,
-`/profile/agreement-choices`; see `docs/ui-plan.md` §0d). The app reads the
+`/profile/agreement-choices`). The app reads the
 path itself in `src/route.ts`. A production edge must also serve `index.html`
 for every path that is not a file or `/api/*`, as the dev and preview servers
 do.

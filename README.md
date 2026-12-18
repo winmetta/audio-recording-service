@@ -5,9 +5,9 @@ collecting spoken Burmese and Pāḷi from invited volunteers; other Win Metta a
 can later play the published audio.
 
 **Status: proposal stage.** There is no application, no deployed service and no
-cloud resource yet. Read the plan in [docs/proposal.md](docs/proposal.md). The
-code so far is a local authentication spike in
-[spikes/auth-eval](spikes/auth-eval/README.md) the browser recorder core in
+cloud resource yet. The [proposal pointer](docs/proposal.md) leads to the private
+plan and internal decisions. The code so far is a local authentication spike in
+[spikes/auth-eval](spikes/auth-eval/README.md), the browser recorder core in
 [apps/web](apps/web/README.md) and a local API in
 [apps/api](apps/api/README.md).
 
