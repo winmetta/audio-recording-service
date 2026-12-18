@@ -358,7 +358,11 @@ function bootstrapInvitationOperations(
             (invite.createdBy === "bootstrap" && !role) ||
             (invite.createdBy === "dev-open-sign-in" && role)
           ) {
-            invitations.set(invite.id, { ...invite, cancelledAt: at });
+            invitations.set(invite.id, {
+              ...invite,
+              cancelledAt: at,
+              revokedByConfig: invite.createdBy === "bootstrap",
+            });
           } else if (
             invite.createdBy === "bootstrap" &&
             role &&
@@ -377,10 +381,11 @@ function bootstrapInvitationOperations(
             (item) =>
               item.email === invitation.email && item.createdBy === "bootstrap",
           );
-        if (existing?.cancelledAt) return;
+        if (existing?.cancelledAt && !existing.revokedByConfig) return;
         if (existing?.usedAt) {
           if (!canRecoverBootstrap?.(existing.email)) return;
         } else if (
+          !existing?.revokedByConfig &&
           existing?.role === invitation.role &&
           existing.expiresAt > invitation.createdAt
         ) {

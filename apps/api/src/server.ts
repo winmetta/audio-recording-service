@@ -1,3 +1,4 @@
+import { once } from "node:events";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -49,6 +50,33 @@ if (!devMode && secret.length < 32) {
   );
   process.exit(1);
 }
+
+const bootstrapRoles = new Map<string, Role>();
+if (!devMode) {
+  for (const [email, role] of [
+    [process.env.BOOTSTRAP_ADMIN_EMAIL, "admin"],
+    [process.env.BOOTSTRAP_CURATOR_EMAIL, "curator"],
+  ] as const) {
+    if (!email) continue;
+    const address = normalizeEmail(email);
+    if (bootstrapRoles.has(address)) {
+      throw new Error(
+        "BOOTSTRAP_ADMIN_EMAIL and BOOTSTRAP_CURATOR_EMAIL must be distinct",
+      );
+    }
+    bootstrapRoles.set(address, role);
+  }
+}
+
+let app: ReturnType<typeof createApp> | undefined;
+const server = serve({
+  fetch: (request) =>
+    app?.fetch(request) ?? new Response("API is starting", { status: 503 }),
+  port,
+  hostname: "127.0.0.1",
+});
+// A second process on the same port must fail before touching shared data.
+await once(server, "listening");
 
 // Keep header-auth data separate from cookie-auth data, even on the same port.
 const dataRoot = join(
@@ -105,13 +133,6 @@ let deps: Deps = {
 let mode = "dev auth";
 const inbox = createDevInbox();
 if (!devMode) {
-  const bootstrapRoles = new Map<string, Role>();
-  for (const [email, role] of [
-    [process.env.BOOTSTRAP_ADMIN_EMAIL, "admin"],
-    [process.env.BOOTSTRAP_CURATOR_EMAIL, "curator"],
-  ] as const) {
-    if (email) bootstrapRoles.set(normalizeEmail(email), role);
-  }
   const auth = createAuth({
     store,
     database,
@@ -155,9 +176,7 @@ if (!devMode) {
   };
   mode = `Better Auth${openSignIn ? ", ANY EMAIL CAN SIGN IN" : ""}`;
 }
-const app = createApp(deps);
-serve({ fetch: app.fetch, port, hostname: "127.0.0.1" }, () => {
-  console.log(
-    `API on http://127.0.0.1:${port} (${mode}, SQLite and private blobs in ${dataRoot})`,
-  );
-});
+app = createApp(deps);
+console.log(
+  `API on http://127.0.0.1:${port} (${mode}, SQLite and private blobs in ${dataRoot})`,
+);

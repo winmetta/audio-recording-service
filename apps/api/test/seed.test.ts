@@ -77,4 +77,7 @@ it("revokes removed bootstrap grants and orders explicit, bootstrap and open inv
   });
   expect((await store.consumeInvitation(current, at))?.id).toBe("manual");
   expect((await store.consumeInvitation(current, at))?.role).toBe("admin");
+  await store.reconcileBootstrapInvitations(new Map([[former, "admin"]]), at);
+  await inviteFirst(store, former, "admin", now);
+  expect((await store.consumeInvitation(former, at))?.role).toBe("admin");
 });
