@@ -7,27 +7,31 @@ import type { Store } from "./ports.js";
  */
 export async function seedSample(store: Store, now: Date): Promise<void> {
   const at = now.toISOString();
-  await store.putTarget({
-    id: "sample-target",
-    spokenLanguage: "pi",
-    writtenForms: [
-      { text: "Namo tassa bhagavato", language: "pi", script: "Latn" },
-    ],
-    context: "Opening line of the recitation (synthetic sample)",
-    createdBy: "seed",
-    createdAt: at,
-  });
-  await store.putRequest({
-    id: "sample-request",
-    targetId: "sample-target",
-    instructions: [{ version: 1, text: "Say it once, calmly.", createdAt: at }],
-    desiredSpeakers: 3,
-    open: true,
-    assignees: [],
-    claims: [],
-    createdBy: "seed",
-    createdAt: at,
-  });
+  if (!(await store.getTarget("sample-target")))
+    await store.putTarget({
+      id: "sample-target",
+      spokenLanguage: "pi",
+      writtenForms: [
+        { text: "Namo tassa bhagavato", language: "pi", script: "Latn" },
+      ],
+      context: "Opening line of the recitation (synthetic sample)",
+      createdBy: "seed",
+      createdAt: at,
+    });
+  if (!(await store.getRequest("sample-request")))
+    await store.putRequest({
+      id: "sample-request",
+      targetId: "sample-target",
+      instructions: [
+        { version: 1, text: "Say it once, calmly.", createdAt: at },
+      ],
+      desiredSpeakers: 3,
+      open: true,
+      assignees: [],
+      claims: [],
+      createdBy: "seed",
+      createdAt: at,
+    });
 }
 
 /**
@@ -41,9 +45,17 @@ export async function inviteFirst(
   role: Role,
   now: Date,
 ): Promise<void> {
+  const address = normalizeEmail(email);
+  if (
+    (await store.listInvitations()).some(
+      (invitation) =>
+        invitation.email === address && invitation.createdBy === "bootstrap",
+    )
+  )
+    return;
   await store.putInvitation({
     id: crypto.randomUUID(),
-    email: normalizeEmail(email),
+    email: address,
     role,
     createdBy: "bootstrap",
     createdAt: now.toISOString(),

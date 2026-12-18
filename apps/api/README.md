@@ -2,9 +2,9 @@
 
 The local recording API is a Hono HTTP API for targets, requests, claiming,
 agreement acceptance, take upload and
-reports. It runs on Node today and is shaped to move to AWS Lambda later. Data
-lives in memory and original recordings on local disk, behind small interfaces
-(`src/ports.ts`), so a real database and S3 slot in without touching the routes.
+reports. Application records and Better Auth data are stored in SQLite.
+Original recordings are stored on private local disk. Both are behind the
+interfaces in `src/ports.ts`.
 
 ## Run
 
@@ -12,19 +12,21 @@ lives in memory and original recordings on local disk, behind small interfaces
 cd apps/api
 npm ci
 npm test
-DEV_AUTH=1 npm run dev   # http://127.0.0.1:6021, data resets on restart
+DEV_AUTH=1 npm run dev   # http://127.0.0.1:6021
 ```
 
 The server needs one of two local modes and refuses to start without either:
 
-- **Better Auth sign-in** (the real thing, with an in-memory database): set
+- **Better Auth sign-in**: set
   `BETTER_AUTH_SECRET` (32 or more characters) and `BOOTSTRAP_ADMIN_EMAIL`, the
   address of the first admin. Request a link with
   `POST /api/auth/sign-in/magic-link` (`{"email": "..."}`, sent from the web
   origin); the email goes to the **dev inbox** (`GET /dev/inbox`, local modes
   only; the web app shows it at `/inbox`) instead of being sent. Opening the
-  link sets the session cookie. Sessions and users reset on restart.
-  `just dev-api` runs this with a throwaway secret and `BETTER_AUTH_URL`
+  link sets the session cookie. Accounts and sessions persist across restarts.
+  Keep the same auth secret and
+  origin when restarting. The developer inbox stays in memory.
+  `just dev-api` runs this with a fixed local-only secret and `BETTER_AUTH_URL`
   set to the web app's address, so the link in the email opens through the web
   app's `/api` forwarding and the cookie lands on the web origin. Locally any
   address may ask for a link and signs in as a contributor (`openSignIn`; set
@@ -33,6 +35,8 @@ The server needs one of two local modes and refuses to start without either:
   minute; open mode raises each to 1000); the first admin is still
   `admin@example.test`, and `BOOTSTRAP_CURATOR_EMAIL` (`curator@example.test` in
   `just dev-api`) pre-invites the first curator the same way, for 24 hours.
+  Bootstrap invitations
+  are created once per address in each local database.
   Both local modes start with one synthetic sample request
   to claim (`src/seed.ts`).
 - **`DEV_AUTH=1`**: header auth for quick checks, described next.
@@ -40,8 +44,12 @@ The server needs one of two local modes and refuses to start without either:
 `DEV_AUTH=1`: the dev server trusts the `x-dev-user` and
 `x-dev-roles` headers (for example `x-dev-roles: curator,admin`) and listens only
 on `127.0.0.1`. It refuses to start without the flag. It is for a developer's own
-machine only. Stop it with Ctrl-C. Recordings are written to `apps/api/data/`
-(git-ignored).
+machine only. Stop it with Ctrl-C. Recordings are written under the git-ignored
+`apps/api/data/` directory. Each auth mode and API
+port has its own directory, for example `data/sign-in/6021/`. Set
+`LOCAL_DATA_DIR` to use another parent directory. Use synthetic data only.
+Prior in-memory records have no persistent database to migrate. Old files in
+`data/blobs/` are left in place without being attached to new records.
 
 ## Endpoints
 
@@ -130,12 +138,12 @@ the details, never the internals.
 
 ## Not done yet
 
-- **Database for sign-in.** Better Auth runs on an in-memory database here. The
+- **AWS database for sign-in.** The
   spike showed the DynamoDB adapter works (`spikes/auth-eval`); swapping it in
   waits for the DynamoDB `Store`. Its `listUsers` returns nothing under the
   adapter's no-scan default, so an admin user list needs an app-owned index.
 - **Email delivery** of invitations and links (the dev inbox holds them for now).
-- **Real storage.** DynamoDB and S3 implementations of the `Store` and
+- **AWS storage.** DynamoDB and S3 implementations of the `Store` and
   `BlobStore` interfaces, with conditional writes for claim and take creation.
 - **Real duration.** The duration is reported by the browser. The processing
   stage measures the file itself.

@@ -1,17 +1,20 @@
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { serve } from "@hono/node-server";
 import { createApp } from "./app.js";
-import { betterAuthPort, createAuth, memoryAuthDatabase } from "./auth.js";
+import { betterAuthPort, createAuth } from "./auth.js";
 import { roles, type Principal, type Role } from "./domain.js";
 import { createFsBlobStore } from "./fs-blob-store.js";
 import { createDevInbox } from "./mailer.js";
-import { createMemoryStore } from "./memory-store.js";
+import { createSqliteStore } from "./sqlite-store.js";
 import { inviteFirst, seedSample } from "./seed.js";
 import type { AuthPort, Deps } from "./ports.js";
 
 /**
  * Local development only. It trusts two request headers, so it must never run
  * anywhere but a developer's own machine. The server starts in one of two
- * local modes: DEV_AUTH=1 (this header auth) or Better Auth with an in-memory
+ * local modes: DEV_AUTH=1 (this header auth) or Better Auth with a SQLite
  * database (BETTER_AUTH_SECRET set). Both listen on loopback only.
  */
 const devAuth: AuthPort = {
@@ -41,46 +44,56 @@ if (!devMode && secret.length < 32) {
   process.exit(1);
 }
 
-const store = createMemoryStore();
+// Keep header-auth data separate from cookie-auth data, even on the same port.
+const dataRoot = join(
+  process.env.LOCAL_DATA_DIR ?? "data",
+  devMode ? "header-auth" : "sign-in",
+  String(port),
+);
+process.umask(0o077);
+mkdirSync(dataRoot, { recursive: true, mode: 0o700 });
+const database = new DatabaseSync(join(dataRoot, "local.sqlite"));
+const store = createSqliteStore(database);
 await seedSample(store, new Date());
-await store.putAgreement({
-  version: "draft-0",
-  texts: {
-    en: [
-      "You give Win Metta a licence to use your recordings. It is required to record, and it covers only this:",
-      [
-        "- Use them in Win Metta's apps and website, lessons, dictionaries and language and Pāḷi study tools, and in the teaching tools and archives of partners Win Metta chooses, for educational, religious-education, charitable and non-commercial purposes.",
-        "- Use them to train and test speech recognition and voice dictation for Burmese in Win Metta's own tools. A trained model cannot have one person's recordings taken out of it.",
-        "- Keep them private to Win Metta and its partners: they are not published for the public.",
-        "- Credit you only the way you choose below. You are not paid, and the licence stays in place if you close your account.",
-      ].join("\n"),
-    ].join("\n\n"),
-    // Draft Burmese text supplied by the maintainer (2026-12-06). It has not
-    // been reviewed by native readers or counsel.
-    my: [
-      "သင်၏ အသံသွင်းချက်များကို အသုံးပြုရန် Win Metta ကို သင် လိုင်စင်ပေးပါသည်။ အသံသွင်းရန်အတွက် ၎င်းသည် လိုအပ်ပြီး အောက်ပါအချက်များကိုသာ အကျုံးဝင်ပါသည်-",
-      [
-        "* ပညာရေး၊ ဘာသာရေးဆိုင်ရာ ပညာရေး၊ ပရဟိတနှင့် စီးပွားဖြစ်မဟုတ်သော ရည်ရွယ်ချက်များအတွက် Win Metta ၏ အက်ပ်များနှင့် ဝဘ်ဆိုက်၊ သင်ခန်းစာများ၊ အဘိဓာန်များနှင့် ဘာသာစကားနှင့် ပါဠိလေ့လာရေး ကိရိယာများတွင်လည်းကောင်း၊ Win Metta က ရွေးချယ်သည့် မိတ်ဖက်များ၏ သင်ကြားရေး ကိရိယာများနှင့် မှတ်တမ်းတင်ထားရာနေရာများတွင်လည်းကောင်း အသုံးပြုခြင်း။",
-        "* Win Metta ကိုယ်ပိုင် ကိရိယာများတွင် မြန်မာဘာသာစကားအတွက် အသံမှတ်သားခြင်း (speech recognition) နှင့် အသံဖြင့် စာရိုက်ခြင်း (voice dictation) တို့ကို လေ့ကျင့်ရန်နှင့် စမ်းသပ်ရန် အသုံးပြုခြင်း။ လေ့ကျင့်ထားသော မော်ဒယ်တစ်ခုမှ လူတစ်ဦးတည်း၏ အသံသွင်းချက်များကို ပြန်လည်ထုတ်ယူ၍ မရနိုင်ပါ။",
-        "* Win Metta နှင့် ၎င်း၏ မိတ်ဖက်များအတွင်းသာ သီးသန့်ထားရှိခြင်း- ၎င်းတို့ကို အများပြည်သူအတွက် ထုတ်ပြန်မည် မဟုတ်ပါ။",
-        "* အောက်တွင် သင် ရွေးချယ်သည့် နည်းလမ်းအတိုင်းသာ သင့်ကို အသိအမှတ်ပြု ဖော်ပြပါမည်။ သင့်အား ငွေပေးချေမည် မဟုတ်ဘဲ သင်၏ အကောင့်ကို ပိတ်သိမ်းလိုက်လျှင်ပင် လိုင်စင်သည် ဆက်လက်တည်ရှိနေမည် ဖြစ်သည်။",
-      ].join("\n"),
-    ].join("\n\n"),
-  },
-  publishedAt: new Date().toISOString(),
-});
+if (!(await store.getCurrentAgreement()))
+  await store.putAgreement({
+    version: "draft-0",
+    texts: {
+      en: [
+        "You give Win Metta a licence to use your recordings. It is required to record, and it covers only this:",
+        [
+          "- Use them in Win Metta's apps and website, lessons, dictionaries and language and Pāḷi study tools, and in the teaching tools and archives of partners Win Metta chooses, for educational, religious-education, charitable and non-commercial purposes.",
+          "- Use them to train and test speech recognition and voice dictation for Burmese in Win Metta's own tools. A trained model cannot have one person's recordings taken out of it.",
+          "- Keep them private to Win Metta and its partners: they are not published for the public.",
+          "- Credit you only the way you choose below. You are not paid, and the licence stays in place if you close your account.",
+        ].join("\n"),
+      ].join("\n\n"),
+      // Draft Burmese text supplied by the maintainer (2026-12-06). It has not
+      // been reviewed by native readers or counsel.
+      my: [
+        "သင်၏ အသံသွင်းချက်များကို အသုံးပြုရန် Win Metta ကို သင် လိုင်စင်ပေးပါသည်။ အသံသွင်းရန်အတွက် ၎င်းသည် လိုအပ်ပြီး အောက်ပါအချက်များကိုသာ အကျုံးဝင်ပါသည်-",
+        [
+          "* ပညာရေး၊ ဘာသာရေးဆိုင်ရာ ပညာရေး၊ ပရဟိတနှင့် စီးပွားဖြစ်မဟုတ်သော ရည်ရွယ်ချက်များအတွက် Win Metta ၏ အက်ပ်များနှင့် ဝဘ်ဆိုက်၊ သင်ခန်းစာများ၊ အဘိဓာန်များနှင့် ဘာသာစကားနှင့် ပါဠိလေ့လာရေး ကိရိယာများတွင်လည်းကောင်း၊ Win Metta က ရွေးချယ်သည့် မိတ်ဖက်များ၏ သင်ကြားရေး ကိရိယာများနှင့် မှတ်တမ်းတင်ထားရာနေရာများတွင်လည်းကောင်း အသုံးပြုခြင်း။",
+          "* Win Metta ကိုယ်ပိုင် ကိရိယာများတွင် မြန်မာဘာသာစကားအတွက် အသံမှတ်သားခြင်း (speech recognition) နှင့် အသံဖြင့် စာရိုက်ခြင်း (voice dictation) တို့ကို လေ့ကျင့်ရန်နှင့် စမ်းသပ်ရန် အသုံးပြုခြင်း။ လေ့ကျင့်ထားသော မော်ဒယ်တစ်ခုမှ လူတစ်ဦးတည်း၏ အသံသွင်းချက်များကို ပြန်လည်ထုတ်ယူ၍ မရနိုင်ပါ။",
+          "* Win Metta နှင့် ၎င်း၏ မိတ်ဖက်များအတွင်းသာ သီးသန့်ထားရှိခြင်း- ၎င်းတို့ကို အများပြည်သူအတွက် ထုတ်ပြန်မည် မဟုတ်ပါ။",
+          "* အောက်တွင် သင် ရွေးချယ်သည့် နည်းလမ်းအတိုင်းသာ သင့်ကို အသိအမှတ်ပြု ဖော်ပြပါမည်။ သင့်အား ငွေပေးချေမည် မဟုတ်ဘဲ သင်၏ အကောင့်ကို ပိတ်သိမ်းလိုက်လျှင်ပင် လိုင်စင်သည် ဆက်လက်တည်ရှိနေမည် ဖြစ်သည်။",
+        ].join("\n"),
+      ].join("\n\n"),
+    },
+    publishedAt: new Date().toISOString(),
+  });
 
 let deps: Deps = {
   auth: devAuth,
   store,
-  blobs: createFsBlobStore("data/blobs"),
+  blobs: createFsBlobStore(join(dataRoot, "blobs")),
 };
 let mode = "dev auth";
 const inbox = createDevInbox();
 if (!devMode) {
   const auth = createAuth({
     store,
-    database: memoryAuthDatabase(),
+    database,
     secret,
     baseURL: apiUrl,
     trustedOrigins: [webOrigin],
@@ -98,6 +111,7 @@ if (!devMode) {
       },
     },
   });
+  await (await auth.$context).runMigrations();
   const firsts: [string | undefined, Role][] = [
     [process.env.BOOTSTRAP_ADMIN_EMAIL, "admin"],
     [process.env.BOOTSTRAP_CURATOR_EMAIL, "curator"],
@@ -112,13 +126,13 @@ if (!devMode) {
     trustedOrigins: [webOrigin],
     devInbox: inbox,
   };
-  mode = `Better Auth, memory sessions${
+  mode = `Better Auth${
     process.env.OPEN_SIGN_IN === "0" ? "" : ", ANY EMAIL CAN SIGN IN"
   }`;
 }
 const app = createApp(deps);
 serve({ fetch: app.fetch, port, hostname: "127.0.0.1" }, () => {
   console.log(
-    `API on http://127.0.0.1:${port} (${mode}, in-memory data, blobs in data/blobs)`,
+    `API on http://127.0.0.1:${port} (${mode}, SQLite and private blobs in ${dataRoot})`,
   );
 });

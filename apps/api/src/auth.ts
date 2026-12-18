@@ -7,7 +7,7 @@ import type { AuthPort, Store } from "./ports.js";
 
 export interface AuthConfig {
   store: Store;
-  /** A Better Auth database adapter: memory for local runs, DynamoDB later. */
+  /** A Better Auth database adapter: SQLite for local runs and memory for tests. */
   database: BetterAuthOptions["database"];
   secret: string;
   /** Public URL of this API; https turns on secure cookies. */

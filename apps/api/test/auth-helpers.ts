@@ -1,3 +1,5 @@
+import type { DatabaseSync } from "node:sqlite";
+import { createSqliteStore } from "../src/sqlite-store.js";
 import { betterAuthPort, createAuth, memoryAuthDatabase } from "../src/auth.js";
 import { createApp } from "../src/app.js";
 import { createDevInbox } from "../src/mailer.js";
@@ -14,9 +16,15 @@ const NOW = new Date("2026-12-04T12:00:00Z");
 
 /** The real Better Auth (memory database) behind the real API, with captured email. */
 export async function setupAuth(
-  options: { devInbox?: boolean; openSignIn?: boolean } = {},
+  options: {
+    devInbox?: boolean;
+    openSignIn?: boolean;
+    database?: DatabaseSync;
+  } = {},
 ) {
-  const store = createMemoryStore();
+  const store = options.database
+    ? createSqliteStore(options.database)
+    : createMemoryStore();
   let clock = NOW;
   const inbox = createDevInbox(() => clock);
   // Each email sent, with the sign-in link taken from its text.
@@ -31,7 +39,7 @@ export async function setupAuth(
   };
   const auth = createAuth({
     store,
-    database: memoryAuthDatabase(),
+    database: options.database ?? memoryAuthDatabase(),
     secret: "test-secret-test-secret-test-secret-123",
     baseURL: "http://127.0.0.1:8787",
     trustedOrigins: [WEB],
@@ -39,6 +47,7 @@ export async function setupAuth(
     openSignIn: options.openSignIn,
     now: () => clock,
   });
+  if (options.database) await (await auth.$context).runMigrations();
   let n = 0;
   const app = createApp({
     auth: betterAuthPort(auth),

@@ -4,8 +4,8 @@ The browser recorder connects to the local API ([apps/api](../api/README.md)).
 It is a Vite, React and Tailwind single-page app for Chromium browsers.
 A volunteer signs in with an emailed link, claims a request, accepts the
 agreement, records, listens and
-sends one take, and can send a report. Everything runs locally with in-memory
-data.
+sends one take, and can send a report. Everything runs locally with SQLite and
+private disk storage.
 
 ## Run
 
@@ -45,7 +45,7 @@ for every path that is not a file or `/api/*`, as the dev and preview servers
 do.
 
 To try the curator screens, sign in as `curator@example.test` (the first
-curator, invited for 24 hours when `just dev-api` starts) and open
+curator, invited for 24 hours on the first `just dev-api` run) and open
 "Manage requests" in the header. Any other address signs in as a contributor
 and sees no such link. Sign in as `admin@example.test` (the first admin) for the
 "Admin" link: invitations, reports and the agreement version. An admin alone

@@ -1,4 +1,4 @@
-import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, open, readFile, rm, stat } from "node:fs/promises";
 import { dirname, join, resolve, sep } from "node:path";
 import type { BlobStore } from "./ports.js";
 
@@ -14,8 +14,17 @@ export function createFsBlobStore(root: string): BlobStore {
   return {
     async put(key, bytes) {
       const path = pathFor(key);
-      await mkdir(dirname(path), { recursive: true });
-      await writeFile(path, bytes, { flag: "wx", mode: 0o600 });
+      await mkdir(dirname(path), { recursive: true, mode: 0o700 });
+      const file = await open(path, "wx", 0o600);
+      try {
+        await file.writeFile(bytes);
+        await file.sync();
+        await file.close();
+      } catch (error) {
+        await file.close().catch(() => {});
+        await rm(path, { force: true }).catch(() => {});
+        throw error;
+      }
     },
     async exists(key) {
       try {

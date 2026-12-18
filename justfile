@@ -34,12 +34,12 @@ install:
 dev-web web_port="6020" api_port="6021":
     cd apps/web && API_URL=http://127.0.0.1:{{ api_port }} npm run dev -- --port {{ web_port }} --strictPort --bypass-lock
 
-# Start the local API on api_port (default 6021) with header-based dev auth only (no sign-in, no dev inbox) and in-memory data, for curl and API checks. The web app cannot sign in against it: use `just dev-api` for that. Local machines only. Stop it with Ctrl-C.
+# Start the local API on api_port (default 6021) with header-based dev auth only (no sign-in, no dev inbox) and persistent local SQLite data, for curl and API checks. The web app cannot sign in against it: use `just dev-api` for that. Local machines only. Stop it with Ctrl-C.
 [group('develop')]
 dev-api-no-auth api_port="6021":
     cd apps/api && PORT={{ api_port }} DEV_AUTH=1 npm run dev
 
-# Start the local API with real Better Auth sign-in (in-memory data) on api_port (default 6021) for use with `just dev-web`, whose web_port (default 6020) it must match. Email goes to the dev inbox at http://localhost:<web_port>/inbox instead of being sent; any email address may sign in (as a contributor) and the first admin is admin@example.test. Local machines only. AGENTS: never use the default ports, e.g. `just dev-api 6024 6023`.
+# Start the local API with real Better Auth sign-in (persistent local SQLite data) on api_port (default 6021) for use with `just dev-web`, whose web_port (default 6020) it must match. Email goes to the dev inbox at http://localhost:<web_port>/inbox instead of being sent; any email address may sign in (as a contributor) and the first admin is admin@example.test. Local machines only. AGENTS: never use the default ports, e.g. `just dev-api 6024 6023`.
 [group('develop')]
 dev-api api_port="6021" web_port="6020":
     cd apps/api && PORT={{ api_port }} BETTER_AUTH_URL=http://localhost:{{ web_port }} WEB_ORIGIN=http://localhost:{{ web_port }} BETTER_AUTH_SECRET=local-dev-only-secret-local-dev-only-0001 BOOTSTRAP_ADMIN_EMAIL=admin@example.test BOOTSTRAP_CURATOR_EMAIL=curator@example.test npm run dev
