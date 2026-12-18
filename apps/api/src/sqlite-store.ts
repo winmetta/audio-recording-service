@@ -4,6 +4,7 @@ import type {
   AgreementAcceptance,
   Invitation,
   RecordingRequest,
+  Role,
   StoredReport,
   Take,
   Target,
@@ -350,53 +351,65 @@ function bootstrapInvitationOperations(
 ): Pick<Store, "renewBootstrapInvitation" | "reconcileBootstrapInvitations"> {
   return {
     async reconcileBootstrapInvitations(roles, at) {
-      write(() => {
-        for (const invite of invitations.values()) {
-          if (invite.usedAt || invite.cancelledAt) continue;
-          const role = roles.get(invite.email);
-          if (
-            (invite.createdBy === "bootstrap" && !role) ||
-            (invite.createdBy === "dev-open-sign-in" && role)
-          ) {
-            invitations.set(invite.id, {
-              ...invite,
-              cancelledAt: at,
-              revokedByConfig: invite.createdBy === "bootstrap",
-            });
-          } else if (
-            invite.createdBy === "bootstrap" &&
-            role &&
-            invite.role !== role
-          ) {
-            invitations.set(invite.id, { ...invite, role });
-          }
-        }
-      });
+      write(() => reconcileBootstrap(invitations, roles, at));
     },
     async renewBootstrapInvitation(invitation) {
-      write(() => {
-        const existing = invitations
-          .values()
-          .find(
-            (item) =>
-              item.email === invitation.email && item.createdBy === "bootstrap",
-          );
-        if (existing?.cancelledAt && !existing.revokedByConfig) return;
-        if (existing?.usedAt) {
-          if (!canRecoverBootstrap?.(existing.email)) return;
-        } else if (
-          !existing?.revokedByConfig &&
-          existing?.role === invitation.role &&
-          existing.expiresAt > invitation.createdAt
-        ) {
-          return;
-        }
-        const id = existing?.id ?? invitation.id;
-        invitations.set(id, {
-          ...invitation,
-          id,
-        });
-      });
+      write(() => renewBootstrap(invitations, invitation, canRecoverBootstrap));
     },
   };
+}
+
+function reconcileBootstrap(
+  invitations: Records<Invitation>,
+  roles: ReadonlyMap<string, Role>,
+  at: string,
+) {
+  for (const invite of invitations.values()) {
+    if (invite.usedAt || invite.cancelledAt) continue;
+    const role = roles.get(invite.email);
+    if (
+      (invite.createdBy === "bootstrap" && !role) ||
+      (invite.createdBy === "dev-open-sign-in" && role)
+    ) {
+      invitations.set(invite.id, {
+        ...invite,
+        cancelledAt: at,
+        revokedByConfig: invite.createdBy === "bootstrap",
+      });
+    } else if (
+      invite.createdBy === "bootstrap" &&
+      role &&
+      invite.role !== role
+    ) {
+      invitations.set(invite.id, { ...invite, role });
+    }
+  }
+}
+
+function renewBootstrap(
+  invitations: Records<Invitation>,
+  invitation: Invitation,
+  canRecoverBootstrap?: (email: string) => boolean,
+) {
+  const existing = invitations
+    .values()
+    .find(
+      (item) =>
+        item.email === invitation.email && item.createdBy === "bootstrap",
+    );
+  if (existing?.cancelledAt && !existing.revokedByConfig) return;
+  if (existing?.usedAt) {
+    if (!canRecoverBootstrap?.(existing.email)) return;
+  } else if (
+    !existing?.revokedByConfig &&
+    existing?.role === invitation.role &&
+    existing.expiresAt > invitation.createdAt
+  ) {
+    return;
+  }
+  const id = existing?.id ?? invitation.id;
+  invitations.set(id, {
+    ...invitation,
+    id,
+  });
 }
