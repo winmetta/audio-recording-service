@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useApi } from "./api/client";
+import { useProfile } from "./api/profile";
 import { useSession } from "./api/session";
 import { areasOf, isCurator, type RequestView } from "./api/types";
 import { useLocale } from "./i18n/LocaleProvider";
@@ -20,6 +21,7 @@ import { AccountMenu } from "./ui/AccountMenu";
 import { LanguageSwitcher } from "./ui/LanguageSwitcher";
 import { ReportDialog } from "./ui/ReportDialog";
 import { Profile } from "./ui/Profile";
+import { ProfileDetails } from "./ui/ProfileDetails";
 import { Requests } from "./ui/Requests";
 import { SignIn } from "./ui/SignIn";
 import { SiteFooter } from "./ui/SiteFooter";
@@ -51,6 +53,7 @@ export function App({ support: given }: Props = {}) {
   } | null>(null);
 
   const signedIn = state.status === "in";
+  const names = useProfile(state.status === "in" ? state.user.id : null);
 
   // Every screen after sign-in uses the wide frame and lays itself out for the
   // width it gets; only the sign-in card stays a narrow column.
@@ -100,7 +103,9 @@ export function App({ support: given }: Props = {}) {
             {state.status === "in" && (
               <AccountMenu
                 user={state.user}
-                onProfile={() =>
+                profile={names.profile}
+                onProfile={() => navigate({ name: "profile-details" })}
+                onChoices={() =>
                   navigate({ name: "profile-agreement-choices" })
                 }
                 onSignOut={signOutNow}
@@ -133,6 +138,16 @@ export function App({ support: given }: Props = {}) {
             <UnsupportedBrowser reason={support.reason} />
           ) : state.status === "loading" ? null : state.status === "out" ? (
             <SignIn />
+          ) : route.name === "profile-details" ? (
+            <ProfileDetails
+              key={state.user.id}
+              email={state.user.email}
+              profile={names.profile}
+              loadFailed={names.failed}
+              onRetry={() => void names.reload()}
+              onSaved={names.saved}
+              onBack={() => navigate(HOME)}
+            />
           ) : route.name === "profile-agreement-choices" ? (
             <Profile />
           ) : area === "admin" && areasOf(state.user).includes("admin") ? (

@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { agreementRoutes } from "./routes-agreement.js";
+import { profileRoutes } from "./routes-profile.js";
 import { reportRoutes } from "./routes-reports.js";
 import { requestRoutes } from "./routes-requests.js";
 import { reviewRoutes } from "./routes-review.js";
@@ -25,6 +26,7 @@ export function createApp(deps: Deps) {
   }
   // Everything registered after this line needs a signed-in user.
   app.use("*", requireUser);
+  app.route("/", profileRoutes);
   app.route("/", requestRoutes);
   app.route("/", agreementRoutes);
   app.route("/", takeRoutes);

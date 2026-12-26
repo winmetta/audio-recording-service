@@ -16,11 +16,12 @@ export type Route =
   | { name: "admin-invitations" }
   | { name: "admin-reports" }
   | { name: "admin-agreement" }
+  | { name: "profile-details" }
   | { name: "profile-agreement-choices" };
 
 export const HOME: Route = { name: "record-list" };
 
-/** Which tab a route belongs to; the Profile screen belongs to none. */
+/** Which tab a route belongs to; the profile screens belong to none. */
 export function areaOfRoute(route: Route): Area | null {
   if (route.name.startsWith("profile")) return null;
   return route.name.split("-")[0] as Area;
@@ -60,6 +61,8 @@ export function formatRoute(route: Route): string {
       return "/admin/reports";
     case "admin-agreement":
       return "/admin/agreement";
+    case "profile-details":
+      return "/profile/details";
     case "profile-agreement-choices":
       return "/profile/agreement-choices";
   }
@@ -94,13 +97,12 @@ export function parseRoute(pathname: string): Route | null {
     if (screen === "reports") return { name: "admin-reports" };
     if (screen === "agreement") return { name: "admin-agreement" };
   }
-  // `/profile` alone is its only screen; the app replaces it with the full path.
-  if (
-    area === "profile" &&
-    !id &&
-    (!screen || screen === "agreement-choices")
-  ) {
-    return { name: "profile-agreement-choices" };
+  // `/profile` alone is the names; the app replaces it with the full path.
+  if (area === "profile" && !id) {
+    if (!screen || screen === "details") return { name: "profile-details" };
+    if (screen === "agreement-choices") {
+      return { name: "profile-agreement-choices" };
+    }
   }
   return null;
 }

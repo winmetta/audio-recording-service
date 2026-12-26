@@ -24,9 +24,9 @@ describe("screen addresses", () => {
     expect(parseRoute("/admin")).toEqual({ name: "admin-invitations" });
   });
 
-  it("reads /profile alone as Agreement and choices", () => {
+  it("reads /profile alone as the names screen", () => {
     expect(parseRoute("/profile")).toEqual({
-      name: "profile-agreement-choices",
+      name: "profile-details",
     });
   });
 

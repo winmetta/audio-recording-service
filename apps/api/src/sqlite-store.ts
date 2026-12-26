@@ -3,6 +3,7 @@ import type {
   Agreement,
   AgreementAcceptance,
   Invitation,
+  Profile,
   RecordingRequest,
   Role,
   StoredReport,
@@ -15,11 +16,13 @@ import type {
   ReleaseResult,
   Store,
 } from "./ports.js";
+import { neutralUserName, userNameKey } from "./user-names.js";
 
 type Records<T> = {
   get(key: string): T | undefined;
   values(): T[];
   set(key: string, value: T): void;
+  delete(key: string): void;
 };
 type OpenCollection = <T>(name: string) => Records<T>;
 type Transaction = <T>(change: () => T) => T;
@@ -46,6 +49,10 @@ function initializeRecords(db: DatabaseSync) {
     ON CONFLICT (collection, key) DO UPDATE SET value = excluded.value
   `);
 
+  const remove = db.prepare(
+    "DELETE FROM app_records WHERE collection = ? AND key = ?",
+  );
+
   function collection<T>(name: string) {
     return {
       get(key: string): T | undefined {
@@ -59,6 +66,9 @@ function initializeRecords(db: DatabaseSync) {
       },
       set(key: string, value: T) {
         upsert.run(name, key, JSON.stringify(value));
+      },
+      delete(key: string) {
+        remove.run(name, key);
       },
     };
   }
@@ -98,6 +108,8 @@ export function createSqliteStore(
       return targets.values();
     },
 
+    ...profileOperations(collection, write),
+
     ...requestOperations(collection, write),
 
     ...agreementOperations(collection, write),
@@ -123,6 +135,44 @@ export function createSqliteStore(
         report.handledAt = at;
         reports.set(id, report);
         return report;
+      });
+    },
+  };
+}
+
+function profileOperations(
+  collection: OpenCollection,
+  write: Transaction,
+): Pick<Store, "ensureProfile" | "isUserNameFree" | "saveProfile"> {
+  const profiles = collection<Profile>("profiles");
+  /** Lower-cased user name to the user id holding it. */
+  const owners = collection<string>("userNames");
+  const isFree = (userName: string, userId: string) =>
+    (owners.get(userNameKey(userName)) ?? userId) === userId;
+  return {
+    async ensureProfile(userId) {
+      return write(() => {
+        const found = profiles.get(userId);
+        if (found) return found;
+        let userName = neutralUserName();
+        while (!isFree(userName, userId)) userName = neutralUserName();
+        const profile = { userId, fullName: "", userName };
+        profiles.set(userId, profile);
+        owners.set(userNameKey(userName), userId);
+        return profile;
+      });
+    },
+    async isUserNameFree(userName, userId) {
+      return isFree(userName, userId);
+    },
+    async saveProfile(profile) {
+      return write(() => {
+        if (!isFree(profile.userName, profile.userId)) return "taken";
+        const old = profiles.get(profile.userId);
+        if (old) owners.delete(userNameKey(old.userName));
+        owners.set(userNameKey(profile.userName), profile.userId);
+        profiles.set(profile.userId, profile);
+        return "saved";
       });
     },
   };

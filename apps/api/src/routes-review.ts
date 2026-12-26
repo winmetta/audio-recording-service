@@ -22,11 +22,17 @@ export const reviewRoutes = new Hono<Env>();
 reviewRoutes.get("/takes", requireRole("curator"), async (c) => {
   const asked = c.req.query("status") ?? "submitted";
   if (!(statuses as readonly string[]).includes(asked)) return invalid(c);
-  const takes = await c.var.deps.store.listTakes({
+  const { store } = c.var.deps;
+  const takes = await store.listTakes({
     status: asked as TakeStatus,
   });
   takes.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-  return c.json(takes.map(publicTake));
+  const views = [];
+  for (const take of takes) {
+    const { userName } = await store.ensureProfile(take.userId);
+    views.push({ ...publicTake(take), userName });
+  }
+  return c.json(views);
 });
 
 /**

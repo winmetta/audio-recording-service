@@ -3,6 +3,7 @@ import type {
   AgreementAcceptance,
   Invitation,
   Principal,
+  Profile,
   RecordingRequest,
   Role,
   StoredReport,
@@ -38,6 +39,19 @@ export type ReleaseResult = "released" | "not-found" | "not-claimed";
  * implement it with a conditional write: no caller reads then writes.
  */
 export interface Store {
+  /**
+   * The person's profile, made with a unique neutral user name the first time
+   * it is needed, in one atomic step.
+   */
+  ensureProfile(userId: string): Promise<Profile>;
+  /** Whether no one else holds this user name, ignoring case. */
+  isUserNameFree(userName: string, userId: string): Promise<boolean>;
+  /**
+   * Saves the profile and takes the user name in one atomic step (a database
+   * implements it with a conditional write on the name). The old name is freed.
+   */
+  saveProfile(profile: Profile): Promise<"saved" | "taken">;
+
   putTarget(target: Target): Promise<void>;
   getTarget(id: string): Promise<Target | null>;
   listTargets(): Promise<Target[]>;

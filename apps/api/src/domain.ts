@@ -13,6 +13,17 @@ export function hasRole(principal: Principal, role: Role): boolean {
   return role === "contributor" && principal.roles.includes("curator");
 }
 
+/**
+ * Full name is private to the person and admins. Curators see the user name
+ * with the user id, never the full name or email.
+ */
+export interface Profile {
+  userId: string;
+  /** Empty until the person saves it. */
+  fullName: string;
+  userName: string;
+}
+
 export interface Target {
   id: string;
   spokenLanguage: string;
