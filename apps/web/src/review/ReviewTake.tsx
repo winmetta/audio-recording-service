@@ -66,7 +66,7 @@ export function ReviewTake({ take, request, onDecided }: Props) {
           src={apiUrl(`/takes/${encodeURIComponent(take.id)}/audio`)}
         />
         <p className="text-sm text-muted">
-          {t("review.from")}{" "}
+          {t("review.from")} {take.userName && <>{take.userName} · </>}
           <code title={take.userId}>{take.userId.slice(0, 8)}</code>
           {" · "}
           {new Date(take.createdAt).toLocaleString()}

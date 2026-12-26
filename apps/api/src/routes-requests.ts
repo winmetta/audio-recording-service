@@ -13,6 +13,7 @@ import {
   requireUser,
   type Env,
 } from "./http.js";
+import type { Store } from "./ports.js";
 
 const targetBody = z.object({
   spokenLanguage: z.string().min(2).max(20),
@@ -43,6 +44,7 @@ function viewFor(
   request: RecordingRequest,
   principal: Principal,
   target: Target | null,
+  userNames: Record<string, string> = {},
 ) {
   const instruction = request.instructions.at(-1)!;
   const base = {
@@ -62,7 +64,21 @@ function viewFor(
     instructionHistory: request.instructions,
     assignees: request.assignees,
     claims: request.claims,
+    userNames: Object.fromEntries(
+      [...request.claims, ...request.assignees].map((id) => [
+        id,
+        userNames[id],
+      ]),
+    ),
   };
+}
+
+/** The user names of everyone on these requests, for a curator's view. */
+async function namesOn(store: Store, requests: RecordingRequest[]) {
+  const ids = new Set(requests.flatMap((r) => [...r.claims, ...r.assignees]));
+  const names: Record<string, string> = {};
+  for (const id of ids) names[id] = (await store.ensureProfile(id)).userName;
+  return names;
 }
 
 export const requestRoutes = new Hono<Env>();
@@ -104,7 +120,8 @@ requestRoutes.post("/requests", requireRole("curator"), async (c) => {
     createdAt: at,
   };
   await store.putRequest(request);
-  return c.json(viewFor(request, c.var.principal, target), 201);
+  const names = await namesOn(store, [request]);
+  return c.json(viewFor(request, c.var.principal, target, names), 201);
 });
 
 const viewQuery = z.enum(["available", "mine", "all"]);
@@ -131,8 +148,13 @@ requestRoutes.get("/requests", async (c) => {
     if (!targets.has(r.targetId))
       targets.set(r.targetId, await store.getTarget(r.targetId));
   }
+  const names = hasRole(principal, "curator")
+    ? await namesOn(store, chosen)
+    : {};
   return c.json(
-    chosen.map((r) => viewFor(r, principal, targets.get(r.targetId) ?? null)),
+    chosen.map((r) =>
+      viewFor(r, principal, targets.get(r.targetId) ?? null, names),
+    ),
   );
 });
 

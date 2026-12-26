@@ -91,7 +91,12 @@ function ManagedRequest({
         <ul>
           {request.claims.map((userId) => (
             <li key={userId} className="flex items-center gap-3">
-              <code title={userId}>{userId.slice(0, 8)}</code>
+              <span>
+                {request.userNames?.[userId] && (
+                  <>{request.userNames[userId]} · </>
+                )}
+                <code title={userId}>{userId.slice(0, 8)}</code>
+              </span>
               <button
                 type="button"
                 className="text-action"

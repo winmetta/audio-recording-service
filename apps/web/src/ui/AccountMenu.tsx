@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import type { SessionUser } from "../api/types";
+import type { Profile, SessionUser } from "../api/types";
 import { areasOf } from "../api/types";
 import { useLocale } from "../i18n/LocaleProvider";
 
@@ -11,23 +11,41 @@ export function roleOf(user: SessionUser): "admin" | "curator" | "contributor" {
   return "contributor";
 }
 
+/** First letters of the first and last words; a whole character in any script. */
+function initials(name: string): string {
+  const words = name.trim().split(/\s+/);
+  const first = (word: string) =>
+    [...new Intl.Segmenter().segment(word)][0]?.segment ?? "";
+  const last = words.length > 1 ? first(words.at(-1)!) : "";
+  return (first(words[0]!) + last).toUpperCase();
+}
+
 interface Props {
   user: SessionUser;
+  /** Null until loaded: the menu then shows the email alone. */
+  profile: Profile | null;
   onProfile: () => void;
+  onChoices: () => void;
   onSignOut: () => void;
 }
 
 /**
- * The top-right account menu: who is signed in (role and email, only inside
- * the menu, not in the header), and Sign out.
+ * The top-right account menu: who is signed in (role, names and email, only
+ * inside the menu, not in the header), the profile screens and Sign out.
  */
-export function AccountMenu({ user, onProfile, onSignOut }: Props) {
+export function AccountMenu({
+  user,
+  profile,
+  onProfile,
+  onChoices,
+  onSignOut,
+}: Props) {
   const { t } = useLocale();
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
-  const identity = `${t(`role.${roleOf(user)}`)} · ${user.email}`;
+  const identity = `${t(`role.${roleOf(user)}`)} · ${profile?.fullName || user.email}`;
 
   useEffect(() => {
     if (!open) return;
@@ -59,12 +77,18 @@ export function AccountMenu({ user, onProfile, onSignOut }: Props) {
           aria-label={t("account.menu")}
           onClick={() => setOpen((value) => !value)}
         >
-          <span aria-hidden="true">{user.email.slice(0, 1).toUpperCase()}</span>
+          <span aria-hidden="true">
+            {initials(profile?.fullName || user.email)}
+          </span>
         </button>
         {open && (
           <div id={panelId} className="account-panel">
             <p className="text-sm text-muted">{t("account.signed-in-as")}</p>
             <p className="font-semibold break-all">{identity}</p>
+            {profile && <p className="text-sm break-all">{profile.userName}</p>}
+            {profile?.fullName && (
+              <p className="text-sm break-all">{user.email}</p>
+            )}
             <button
               type="button"
               className="text-action block"
@@ -74,6 +98,16 @@ export function AccountMenu({ user, onProfile, onSignOut }: Props) {
               }}
             >
               {t("account.profile")}
+            </button>
+            <button
+              type="button"
+              className="text-action block"
+              onClick={() => {
+                setOpen(false);
+                onChoices();
+              }}
+            >
+              {t("account.choices")}
             </button>
             <button
               type="button"

@@ -69,6 +69,8 @@ invitation only if the account is absent. Administrator cancellations stay close
 | Method and path                                                                                                                | Who                           | What                                                                                                                                                                                                 |
 | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /health`                                                                                                                  | anyone                        | Liveness.                                                                                                                                                                                            |
+| `GET /profile`, `PUT /profile`                                                                                                 | signed in                     | Your own full name and user name. The first read gives a unique neutral user name such as `volunteer-k7m4p`. A taken name gets 409 with two suggestions.                                             |
+| `GET /profile/user-name?value=`                                                                                                | signed in                     | Whether a user name is free, checked while typing.                                                                                                                                                   |
 | `POST /targets`, `GET /targets`                                                                                                | curator                       | Create and list pronunciation targets.                                                                                                                                                               |
 | `POST /requests`                                                                                                               | curator                       | Create a request for a target (instructions, speakers wanted, open to claim, assignees).                                                                                                             |
 | `GET /requests?view=available\|mine\|all`                                                                                      | signed in (`all`: curator)    | Available, my assignments, or everything. Contributors see counts, not who else claimed.                                                                                                             |
@@ -98,6 +100,11 @@ the details, never the internals.
 - **Roles are checked on every request** from the principal the auth returns
   at that moment, not from anything the client sends. Curator includes
   contributor. Admin grants no editorial access on its own.
+- **Names.** A user name is 3 to 30 Latin letters, digits, dots, hyphens and
+  underscores, unique ignoring case, with staff-like words reserved. Renaming is
+  not limited and frees the old name. Curators get the user name with the user
+  id on takes (`userName`) and requests (`userNames`), never the full name or
+  email. The email is not stored with the profile and cannot be changed.
 - **Upload rules.** A take needs an assignment, a claim or the curator role, and
   an accepted current agreement (accepting an older version does not count). Only
   curators may upload a file (`x-take-source: file`); contributors record in the
@@ -161,5 +168,5 @@ the details, never the internals.
 - **Real duration.** The duration is reported by the browser. The processing
   stage measures the file itself.
 - Other formats for curator file uploads, pending claims expiry, batches and
-  CSV import, the approval workflow, the public catalog, notifications and
-  account closure.
+  CSV import, admin view and reset of user names, the approval workflow, the
+  public catalog, notifications and account closure.

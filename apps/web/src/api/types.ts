@@ -28,6 +28,18 @@ export interface SessionUser {
   role?: string;
 }
 
+/** The person's own names. The email comes from the session and is read-only. */
+export interface Profile {
+  fullName: string;
+  userName: string;
+}
+
+export interface UserNameCheck {
+  available: boolean;
+  reason?: "invalid" | "reserved" | "taken";
+  suggestions?: string[];
+}
+
 export interface AgreementState {
   agreement: { version: string; texts: AgreementTexts };
   accepted: boolean;
@@ -58,6 +70,8 @@ export interface ManagedRequestView extends RequestView {
   instructionHistory: { version: number; text: string; createdAt: string }[];
   assignees: string[];
   claims: string[];
+  /** User name by user id, for everyone in `claims` and `assignees`. */
+  userNames?: Record<string, string>;
 }
 
 export interface TargetOption extends TargetView {
@@ -140,6 +154,7 @@ export interface TakeView {
   requestId: string;
   requestVersion: number;
   userId: string;
+  userName?: string;
   source: "recorder" | "file";
   sizeBytes: number;
   clientDurationMs: number;

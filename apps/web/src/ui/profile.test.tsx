@@ -139,11 +139,11 @@ describe("Profile", () => {
       expect(window.location.pathname).toBe("/profile/agreement-choices"),
     );
     expect(await screen.findByTestId("profile")).toBeTruthy();
-    // The short address /profile becomes the full one.
+    // The short address /profile is the names screen.
     window.history.replaceState(null, "", "/profile");
     window.dispatchEvent(new PopStateEvent("popstate"));
     await waitFor(() =>
-      expect(window.location.pathname).toBe("/profile/agreement-choices"),
+      expect(window.location.pathname).toBe("/profile/details"),
     );
     expect(screen.queryByRole("button", { name: "Admin" })).toBeNull();
   });
