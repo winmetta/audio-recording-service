@@ -1,10 +1,10 @@
 import type { DatabaseSync } from "node:sqlite";
 import { createSqliteStore } from "../src/sqlite-store.js";
-import { betterAuthPort, createAuth, memoryAuthDatabase } from "../src/auth.js";
+import { betterAuthPort, createAuth } from "../src/auth.js";
 import { createApp } from "../src/app.js";
 import { createDevInbox } from "../src/mailer.js";
 import { createMemoryBlobStore } from "../src/fs-blob-store.js";
-import { createTestStore } from "./stores.js";
+import { createTestAuthDatabase, createTestStore } from "./stores.js";
 import type { Invitation, Role } from "../src/domain.js";
 
 // Better Auth keeps its rate-limit counters in module memory shared by every
@@ -40,9 +40,12 @@ export async function setupAuth(
       return email && { email: email.to, url: email.links[0]! };
     },
   };
+  const authDatabase = options.database
+    ? { database: options.database, expiresByTtl: false }
+    : await createTestAuthDatabase();
   const auth = createAuth({
     store,
-    database: options.database ?? memoryAuthDatabase(),
+    ...authDatabase,
     secret: "test-secret-test-secret-test-secret-123",
     baseURL: "http://127.0.0.1:8787",
     trustedOrigins: [WEB],

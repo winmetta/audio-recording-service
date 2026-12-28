@@ -44,6 +44,21 @@ dev-api-no-auth api_port="6021":
 dev-api api_port="6021" web_port="6020":
     cd apps/api && PORT={{ api_port }} BETTER_AUTH_URL=http://localhost:{{ web_port }} WEB_ORIGIN=http://localhost:{{ web_port }} BETTER_AUTH_SECRET=local-dev-only-secret-local-dev-only-0001 BOOTSTRAP_ADMIN_EMAIL=admin@example.test BOOTSTRAP_CURATOR_EMAIL=curator@example.test npm run dev
 
+# Like dev-api, but records, recordings and sign-in go to DynamoDB Local and S3Mock (start them with `just dev-standins`). Their data is in memory and is lost when they stop. No AWS account is used.
+[group('develop')]
+dev-api-aws api_port="6021" web_port="6020" dynamo_port="6025" s3_port="6028":
+    STORAGE=aws-local DYNAMODB_ENDPOINT=http://127.0.0.1:{{ dynamo_port }} S3_ENDPOINT=http://127.0.0.1:{{ s3_port }} just dev-api {{ api_port }} {{ web_port }}
+
+# Start the local AWS stand-ins for `just dev-api-aws` (ports 6025 and 6028). Needs Docker (Colima). Stop them with `just dev-standins-stop`.
+[group('develop')]
+dev-standins:
+    cd apps/api && npm run dev-standins:start
+
+# Stop the stand-ins started by `just dev-standins`; their data is discarded.
+[group('develop')]
+dev-standins-stop:
+    cd apps/api && npm run dev-standins:stop
+
 # Stop this checkout’s listeners on the given ports (default: the developer's own 6020 and 6021), with the npm, tsx or vite wrapper that started it. AGENTS: never run it with the defaults, because it would kill the developer's own servers; pass only the ports you started, e.g. `just stop 6023 6024`. Local machines only; it only signals processes, it changes nothing else.
 [group('develop')]
 stop *ports="6020 6021":

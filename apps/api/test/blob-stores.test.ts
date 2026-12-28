@@ -1,4 +1,3 @@
-import { CreateBucketCommand, S3Client } from "@aws-sdk/client-s3";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -7,7 +6,7 @@ import { createFsBlobStore } from "../src/fs-blob-store.js";
 import type { BlobStore } from "../src/ports.js";
 import { createS3BlobStore } from "../src/s3-blob-store.js";
 import { WEBM } from "./helpers.js";
-import { localAws } from "./stores.js";
+import { createLocalBucket, localS3Client } from "../src/local-aws.js";
 
 async function keepsABlobUntilRemoved(blobs: BlobStore) {
   expect(await blobs.get("takes/one")).toBeNull();
@@ -38,12 +37,9 @@ const endpoint = process.env.S3_ENDPOINT;
 
 describe.skipIf(!endpoint)("S3 (local stand-in)", () => {
   it("keeps a blob until removed, and never overwrites it", async () => {
-    const client = new S3Client({
-      ...localAws(endpoint!),
-      forcePathStyle: true,
-    });
+    const client = localS3Client(endpoint!);
     const bucket = `ars-test-${crypto.randomUUID()}`;
-    await client.send(new CreateBucketCommand({ Bucket: bucket }));
+    await createLocalBucket(client, bucket);
     await keepsABlobUntilRemoved(createS3BlobStore(client, bucket));
   });
 });

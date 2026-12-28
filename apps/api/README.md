@@ -1,25 +1,34 @@
 # apps/api: recording service API
 
 The local recording API is a Hono HTTP API for targets, requests, claiming,
-agreement acceptance, take upload and
-reports. Application records and Better Auth data are stored in SQLite.
-Original recordings are stored on private local disk. Application records and
-recording files use `Store` and `BlobStore` from
-`src/ports.ts`. Better Auth uses `AuthConfig.database` in `src/auth.ts`.
+agreement acceptance, take upload and reports. By default, application records
+and Better Auth data are stored in SQLite and original recordings on private
+local disk. Application records and recording files use `Store` and `BlobStore`
+from `src/ports.ts`. Better Auth uses `AuthConfig.database` in `src/auth.ts`.
 
 ## AWS storage
 
-`src/dynamo-store.ts` implements `Store` on DynamoDB and `src/s3-blob-store.ts`
-implements `BlobStore` on S3. **The server does not use them yet** and nothing
-runs in AWS. They are tested against local stand-ins:
+`src/dynamo-store.ts` implements `Store` on DynamoDB, `src/s3-blob-store.ts`
+implements `BlobStore` on S3, and Better Auth uses the
+`@bjorntech/betterauth-dynamodb` adapter in its own table. Nothing runs in AWS.
+The server uses all three against local stand-ins with `STORAGE=aws-local`
+(Docker needed):
 
 ```bash
-just test-aws   # starts DynamoDB Local and S3Mock, runs the tests, stops them
+just dev-standins    # DynamoDB Local on 6025, S3Mock on 6028
+just dev-api-aws     # like `just dev-api`, on the stand-ins
+just dev-standins-stop
 ```
 
-This runs `npm run standins:start`, `npm run test:aws` and
-`npm run standins:stop` (ports 6026 and 6027, Docker needed). The API tests then
-use a new table each instead of SQLite.
+These run `npm run dev-standins:start`, `STORAGE=aws-local npm run dev` with the
+settings of `just dev-api`, and `npm run dev-standins:stop`. The server creates
+its tables and bucket, and refuses any endpoint that is not on this machine. The
+stand-ins keep data in memory, so it is lost when they stop. Without `STORAGE`
+the server uses SQLite and local disk, as before.
+
+`just test-aws` runs the API tests on the same code, on separate containers
+(ports 6026 and 6027): `npm run standins:start`, `npm run test:aws` and
+`npm run standins:stop`.
 
 - **One table** with string keys `pk` (collection) and `sk` (record key).
 - **Conditional writes.** Each record has a version. A change is saved only if
@@ -28,6 +37,8 @@ use a new table each instead of SQLite.
   agreement) are one transaction.
 - **Lists read a whole collection** and filter in memory. That suits the pilot's
   volume; add indexes before it grows large.
+- **Sign-in records** have a second table with TTL on `ttl`, which removes
+  expired sessions and links without a scan.
 - **Write once.** S3 puts use `If-None-Match: *`, so a recording is never
   overwritten. S3Mock stands in for this; real S3 is not yet verified.
 
@@ -182,14 +193,12 @@ the details, never the internals.
 
 ## Not done yet
 
-- **AWS database for sign-in.** The
-  spike showed the DynamoDB adapter works (`spikes/auth-eval`); it is not swapped
-  in. Its `listUsers` returns nothing under the
-  adapter's no-scan default, so an admin user list needs an app-owned index.
 - **Email delivery** of invitations and links (the dev inbox holds them for now).
-- **Using the AWS storage.** The server still starts on SQLite and local disk.
-  Table and bucket definitions, IAM and a check against real AWS come with
-  provisioning, which needs approval.
+- **Running in AWS.** Table and bucket definitions, IAM, the server's real
+  settings and a check against real AWS come with provisioning, which needs
+  approval.
+- **A list of accounts** for admins. The adapter does not scan, so it will need
+  its own index.
 - **Real duration.** The duration is reported by the browser. The processing
   stage measures the file itself.
 - Other formats for curator file uploads, pending claims expiry, batches and
