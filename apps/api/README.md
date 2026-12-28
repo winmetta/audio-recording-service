@@ -35,8 +35,12 @@ the server uses SQLite and local disk, as before.
   the version is the one that was read; otherwise it reads and decides again.
   Changes that touch several records (user names, idempotency keys, the current
   agreement) are one transaction.
-- **Lists read a whole collection** and filter in memory. That suits the pilot's
-  volume; add indexes before it grows large.
+- **Take lists** by user and by status query their own partitions, which hold
+  copies of the takes written in the same transaction, so a list reads only what
+  it returns and is current after a decision.
+- **Other lists** (requests, targets, reports, invitations) read a whole
+  collection and filter in memory. They grow slowly. Lists are not paged yet, so
+  the approved takes are still read in full.
 - **Sign-in records** have a second table with TTL on `ttl`, which removes
   expired sessions and links without a scan.
 - **Write once.** S3 puts use `If-None-Match: *`, so a recording is never

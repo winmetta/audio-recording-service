@@ -103,6 +103,36 @@ describe("takes and agreements", () => {
   });
 });
 
+describe("take lists", () => {
+  const ids = async (list: Promise<Take[]>) => (await list).map((t) => t.id);
+
+  it("follow a take through a decision, keeping creation order", async () => {
+    const store = await createTestStore();
+    for (const [id, userId] of [
+      ["z", "alice"],
+      ["a", "bob"],
+      ["m", "alice"],
+    ] as const)
+      await store.createTake({ ...take(id), userId, idempotencyKey: id });
+    const decision = { by: "carol", at: AT };
+    await store.decideTake("m", "approved", decision);
+    await store.decideTake("z", "approved", decision);
+
+    expect(await ids(store.listTakes({ status: "submitted" }))).toEqual(["a"]);
+    expect(await ids(store.listTakes({ status: "approved" }))).toEqual([
+      "z",
+      "m",
+    ]);
+    expect(await ids(store.listTakes({ status: "needs-retake" }))).toEqual([]);
+    expect(await ids(store.listTakes({}))).toEqual(["z", "a", "m"]);
+    expect(await store.listTakesByUser("alice")).toMatchObject([
+      { id: "z", status: "approved", decision },
+      { id: "m", status: "approved", decision },
+    ]);
+    expect(await ids(store.listTakesByUser("bob"))).toEqual(["a"]);
+  });
+});
+
 describe("invitations", () => {
   it("keeps one bootstrap invite under concurrent renewals", async () => {
     const store = await createTestStore();

@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { approvedTakesFor, uses } from "./consent.js";
+import { takesFor, uses } from "./consent.js";
 import { requireRole, type Env } from "./http.js";
 
 export const useRoutes = new Hono<Env>();
@@ -14,12 +14,7 @@ useRoutes.get("/uses", requireRole("admin"), async (c) => {
   const { store } = c.var.deps;
   const approved = await store.listTakes({ status: "approved" });
   const counts = Object.fromEntries(
-    await Promise.all(
-      uses.map(async (use) => [
-        use,
-        (await approvedTakesFor(store, use)).length,
-      ]),
-    ),
+    uses.map((use) => [use, takesFor(approved, use).length]),
   );
   return c.json({ approved: approved.length, uses: counts });
 });

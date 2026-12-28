@@ -101,16 +101,36 @@ export function createDynamoRecords(
     );
   }
 
-  const insert = <T>(collection: string, key: string, data: T): Write => ({
+  /**
+   * A second copy of a record under another partition, for a list to query.
+   * Unconditional: commit it with a conditional write on the record it copies.
+   */
+  const copy = <T>(record: Stored<T>): Write => ({
     Put: {
       TableName: table,
       Item: {
-        pk: collection,
-        sk: key,
-        data,
-        version: 1,
-        createdOrder: nextOrder(),
+        pk: record.collection,
+        sk: record.key,
+        data: record.data,
+        version: record.version,
+        createdOrder: record.createdOrder,
       },
+    },
+  });
+
+  const drop = (collection: string, key: string): Write => ({
+    Delete: { TableName: table, Key: { pk: collection, sk: key } },
+  });
+
+  const insert = <T>(
+    collection: string,
+    key: string,
+    data: T,
+    createdOrder = nextOrder(),
+  ): Write => ({
+    Put: {
+      TableName: table,
+      Item: { pk: collection, sk: key, data, version: 1, createdOrder },
       ConditionExpression: "attribute_not_exists(pk)",
     },
   });
@@ -184,6 +204,9 @@ export function createDynamoRecords(
     list,
     set,
     insert,
+    copy,
+    drop,
+    nextOrder,
     replace,
     remove,
     commit,
