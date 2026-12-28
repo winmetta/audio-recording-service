@@ -7,6 +7,30 @@ Original recordings are stored on private local disk. Application records and
 recording files use `Store` and `BlobStore` from
 `src/ports.ts`. Better Auth uses `AuthConfig.database` in `src/auth.ts`.
 
+## AWS storage
+
+`src/dynamo-store.ts` implements `Store` on DynamoDB and `src/s3-blob-store.ts`
+implements `BlobStore` on S3. **The server does not use them yet** and nothing
+runs in AWS. They are tested against local stand-ins:
+
+```bash
+just test-aws   # starts DynamoDB Local and S3Mock, runs the tests, stops them
+```
+
+This runs `npm run standins:start`, `npm run test:aws` and
+`npm run standins:stop` (ports 6026 and 6027, Docker needed). The API tests then
+use a new table each instead of SQLite.
+
+- **One table** with string keys `pk` (collection) and `sk` (record key).
+- **Conditional writes.** Each record has a version. A change is saved only if
+  the version is the one that was read; otherwise it reads and decides again.
+  Changes that touch several records (user names, idempotency keys, the current
+  agreement) are one transaction.
+- **Lists read a whole collection** and filter in memory. That suits the pilot's
+  volume; add indexes before it grows large.
+- **Write once.** S3 puts use `If-None-Match: *`, so a recording is never
+  overwritten. S3Mock stands in for this; real S3 is not yet verified.
+
 ## Run
 
 ```bash
@@ -159,12 +183,13 @@ the details, never the internals.
 ## Not done yet
 
 - **AWS database for sign-in.** The
-  spike showed the DynamoDB adapter works (`spikes/auth-eval`); swapping it in
-  waits for the DynamoDB `Store`. Its `listUsers` returns nothing under the
+  spike showed the DynamoDB adapter works (`spikes/auth-eval`); it is not swapped
+  in. Its `listUsers` returns nothing under the
   adapter's no-scan default, so an admin user list needs an app-owned index.
 - **Email delivery** of invitations and links (the dev inbox holds them for now).
-- **AWS storage.** DynamoDB and S3 implementations of the `Store` and
-  `BlobStore` interfaces, with conditional writes for claim and take creation.
+- **Using the AWS storage.** The server still starts on SQLite and local disk.
+  Table and bucket definitions, IAM and a check against real AWS come with
+  provisioning, which needs approval.
 - **Real duration.** The duration is reported by the browser. The processing
   stage measures the file itself.
 - Other formats for curator file uploads, pending claims expiry, batches and

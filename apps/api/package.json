@@ -6,9 +6,15 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:aws": "DYNAMODB_ENDPOINT=http://127.0.0.1:${DYNAMODB_PORT:-6026} S3_ENDPOINT=http://127.0.0.1:${S3_PORT:-6027} vitest run",
+    "standins:start": "docker run -d --rm --name ars-api-dynamodb -p 127.0.0.1:${DYNAMODB_PORT:-6026}:8000 amazon/dynamodb-local:3.3.2 -jar DynamoDBLocal.jar -inMemory && docker run -d --rm --name ars-api-s3 -p 127.0.0.1:${S3_PORT:-6027}:9090 adobe/s3mock:5.2.3",
+    "standins:stop": "docker stop ars-api-dynamodb ars-api-s3"
   },
   "dependencies": {
+    "@aws-sdk/client-dynamodb": "3.1197.0",
+    "@aws-sdk/client-s3": "3.1197.0",
+    "@aws-sdk/lib-dynamodb": "3.1197.0",
     "@hono/node-server": "2.1.11",
     "better-auth": "1.7.29",
     "hono": "4.13.23",

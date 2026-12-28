@@ -2,7 +2,8 @@ name: CI
 
 # The job is called "checks" because the branch ruleset requires a status check
 # with that name. It lints the Markdown, type-checks and tests the auth spike
-# against DynamoDB Local, type-checks and tests the API, builds and tests the web
+# against DynamoDB Local, type-checks and tests the API (also with its AWS storage
+# code on DynamoDB Local and S3Mock), builds and tests the web
 # app (including real Chromium),
 # and scans the whole git history for secrets.
 on:
@@ -64,6 +65,17 @@ jobs:
           npm ci
           npm run typecheck
           npm test
+      - name: Test the API's AWS storage against local stand-ins
+        working-directory: apps/api
+        run: |
+          npm run standins:start
+          for port in 6026 6027; do
+            for _ in $(seq 1 60); do
+              curl -s -o /dev/null "http://127.0.0.1:$port" && break
+              sleep 1
+            done
+          done
+          npm run test:aws
       - name: Install the web app's dependencies
         working-directory: apps/web
         run: npm ci
