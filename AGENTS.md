@@ -37,7 +37,9 @@ Better Auth sign-in).
   `just dev-web 6023 6024`, and `just stop 6023 6024` when finished (and the
   browser at <http://localhost:6023>). The Playwright tests already use their
   own port (6022); the auth spike tests use a separate database on 6026
-  (`just test-aws` uses 6026 too, and S3Mock on 6027).
+  (`just test-aws` uses 6026 too, and S3Mock on 6027). The developer's local
+  AWS stand-ins (`just dev-standins`) use 6025 and 6028: never start or stop
+  them; `just test-aws` covers the same code.
   If those ports are busy too, pick other free ones and pass
   them the same way. Never stop a process you did not start.
 - Common tasks are recipes in the root `justfile` (`just` lists them). Keep a

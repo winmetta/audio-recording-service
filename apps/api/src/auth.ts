@@ -1,3 +1,5 @@
+import { dynamoDBAdapter } from "@bjorntech/betterauth-dynamodb";
+import type { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 import { betterAuth, type BetterAuthOptions } from "better-auth";
 import { memoryAdapter } from "better-auth/adapters/memory";
 import { magicLink } from "better-auth/plugins";
@@ -7,8 +9,10 @@ import type { AuthPort, Store } from "./ports.js";
 
 export interface AuthConfig {
   store: Store;
-  /** A Better Auth database adapter: SQLite for local runs and memory for tests. */
+  /** A Better Auth database adapter: SQLite, DynamoDB, or memory for tests. */
   database: BetterAuthOptions["database"];
+  /** Set for DynamoDB, which removes expired sign-in links itself. */
+  expiresByTtl?: boolean;
   secret: string;
   /** Public URL of this API; https turns on secure cookies. */
   baseURL: string;
@@ -37,6 +41,21 @@ export function memoryAuthDatabase(): BetterAuthOptions["database"] {
   });
 }
 
+/**
+ * Better Auth's records in their own DynamoDB table (`pk`, `sk`, TTL on `ttl`).
+ * No scans: sessions and sign-in links expire through TTL.
+ */
+export function dynamoAuthDatabase(
+  client: DynamoDBDocumentClient,
+  tableName: string,
+): BetterAuthOptions["database"] {
+  return dynamoDBAdapter({
+    tableName,
+    client,
+    ttl: { fields: { session: "expiresAt", verification: "expiresAt" } },
+  });
+}
+
 export function createAuth(config: AuthConfig) {
   const now = config.now ?? (() => new Date());
   const secure = config.baseURL.startsWith("https://");
@@ -46,6 +65,7 @@ export function createAuth(config: AuthConfig) {
     secret: config.secret,
     trustedOrigins: config.trustedOrigins,
     database: config.database,
+    ...(config.expiresByTtl ? { verification: { disableCleanup: true } } : {}),
     session: { expiresIn: 60 * 60 * 24 * 7 },
     advanced: { useSecureCookies: secure },
     // Limits are per client IP, from the X-Forwarded-For header, so they need a

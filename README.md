@@ -31,6 +31,8 @@ just dev-web-stop # stop the web server (or Ctrl-C)
 just dev-api-stop # stop the API (or Ctrl-C)
 just dev-api            # API with real sign-in for the app; email shows at /inbox
 just dev-api-no-auth    # API with header auth only, for curl checks (no sign-in)
+just dev-standins       # DynamoDB Local and S3Mock for `just dev-api-aws`
+just dev-api-aws        # the API on those instead of SQLite and local disk
 just test-aws   # API tests on the AWS storage code, local stand-ins (needs Docker)
 just check      # everything CI runs (needs Docker)
 ```

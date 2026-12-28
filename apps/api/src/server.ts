@@ -1,22 +1,19 @@
 import { once } from "node:events";
-import { mkdirSync } from "node:fs";
-import { join } from "node:path";
-import { DatabaseSync } from "node:sqlite";
 import { serve } from "@hono/node-server";
 import { createApp } from "./app.js";
 import { betterAuthPort, createAuth } from "./auth.js";
 import { normalizeEmail, roles, type Principal, type Role } from "./domain.js";
-import { createFsBlobStore } from "./fs-blob-store.js";
+import { openLocalStorage } from "./local-storage.js";
 import { createDevInbox } from "./mailer.js";
-import { createSqliteStore } from "./sqlite-store.js";
 import { inviteFirst, seedSample } from "./seed.js";
 import type { AuthPort, Deps } from "./ports.js";
 
 /**
  * Local development only. It trusts two request headers, so it must never run
  * anywhere but a developer's own machine. The server starts in one of two
- * local modes: DEV_AUTH=1 (this header auth) or Better Auth with a SQLite
- * database (BETTER_AUTH_SECRET set). Both listen on loopback only.
+ * local modes: DEV_AUTH=1 (this header auth) or Better Auth
+ * (BETTER_AUTH_SECRET set). Both listen on loopback only and keep data in
+ * SQLite, or with STORAGE=aws-local on DynamoDB Local and S3Mock.
  */
 const devAuth: AuthPort = {
   async authenticate(headers) {
@@ -82,23 +79,21 @@ const server = serve({
 await once(server, "listening");
 
 // Keep header-auth data separate from cookie-auth data, even on the same port.
-const dataRoot = join(
-  process.env.LOCAL_DATA_DIR ?? "data",
-  dataMode,
-  String(port),
-);
 process.umask(0o077);
-mkdirSync(dataRoot, { recursive: true, mode: 0o700 });
-const database = new DatabaseSync(join(dataRoot, "local.sqlite"));
 // Recovery is explicit and only for a stopped local instance whose first
 // sign-in was interrupted before Better Auth wrote the account.
 const recoverBootstrap = process.env.RECOVER_BOOTSTRAP_INVITES === "1";
-const store = createSqliteStore(
-  database,
-  (email) =>
-    recoverBootstrap &&
-    !database.prepare('SELECT 1 FROM "user" WHERE email = ?').get(email),
-);
+let findAccount: ((email: string) => Promise<boolean>) | undefined;
+const storageKind = process.env.STORAGE ?? "sqlite";
+const storage = await openLocalStorage({
+  kind: storageKind,
+  namespace: `${dataMode}/${port}`,
+  dataDir: process.env.LOCAL_DATA_DIR ?? "data",
+  dynamoEndpoint: process.env.DYNAMODB_ENDPOINT ?? "http://127.0.0.1:6025",
+  s3Endpoint: process.env.S3_ENDPOINT ?? "http://127.0.0.1:6028",
+  hasAccount: recoverBootstrap ? (email) => findAccount!(email) : undefined,
+});
+const { store } = storage;
 await seedSample(store, new Date());
 if (!(await store.getCurrentAgreement()))
   await store.putAgreement({
@@ -131,14 +126,15 @@ if (!(await store.getCurrentAgreement()))
 let deps: Deps = {
   auth: devAuth,
   store,
-  blobs: createFsBlobStore(join(dataRoot, "blobs")),
+  blobs: storage.blobs,
 };
 let mode = "dev auth";
 const inbox = createDevInbox();
 if (!devMode) {
   const auth = createAuth({
     store,
-    database,
+    database: storage.authDatabase,
+    expiresByTtl: storageKind === "aws-local",
     secret,
     baseURL: apiUrl,
     trustedOrigins: [webOrigin],
@@ -162,13 +158,15 @@ if (!devMode) {
       },
     },
   });
-  await (await auth.$context).runMigrations();
+  const context = await auth.$context;
+  if (storage.migrate) await context.runMigrations();
+  const findUser = async (email: string) =>
+    (await context.internalAdapter.findUserByEmail(email))?.user as
+      { role?: string | null } | undefined;
+  findAccount = async (email) => !!(await findUser(email));
   const rolesToInvite = new Map<string, Role>();
-  const findStoredRole = database.prepare(
-    'SELECT role FROM "user" WHERE email = ?',
-  );
   for (const [email, role] of bootstrapRoles) {
-    const account = findStoredRole.get(email);
+    const account = await findUser(email);
     if (!account) {
       rolesToInvite.set(email, role);
     } else if (account.role !== role) {
@@ -195,5 +193,5 @@ if (!devMode) {
 }
 app = createApp(deps);
 console.log(
-  `API on http://127.0.0.1:${port} (${mode}, SQLite and private blobs in ${dataRoot})`,
+  `API on http://127.0.0.1:${port} (${mode}, ${storage.description})`,
 );
