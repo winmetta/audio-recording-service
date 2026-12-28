@@ -12,6 +12,7 @@ import type {
   RecordingRequest,
   StoredReport,
   Take,
+  TakeStatus,
   Target,
 } from "./domain.js";
 import {
@@ -20,7 +21,7 @@ import {
   reconciledInvitation,
   renewedBootstrapInvitation,
 } from "./invitation-rules.js";
-import type { Store } from "./ports.js";
+import type { DecideResult, Store } from "./ports.js";
 import { neutralUserName, userNameKey } from "./user-names.js";
 
 /**
@@ -253,6 +254,15 @@ function agreementOperations(
   };
 }
 
+/** Partitions holding copies of takes, so a list reads only what it returns. */
+const byUser = (userId: string) => `takesByUser#${userId}`;
+const byStatus = (status: TakeStatus) => `takesByStatus#${status}`;
+
+/**
+ * A take is kept in "takes" and copied into its user's and its status's
+ * partition, always in one transaction, so a read just after a write sees it.
+ * (A global secondary index would lag behind a decision.)
+ */
 function takeOperations(
   records: DynamoRecords,
 ): Pick<
@@ -268,31 +278,39 @@ function takeOperations(
           const found = await records.read<Take>("takes", existing.data);
           return { take: found!.data, created: false };
         }
+        const stored = {
+          key: take.id,
+          data: take,
+          version: 1,
+          createdOrder: records.nextOrder(),
+        };
         const created = await records.commit([
-          records.insert("takes", take.id, take),
+          records.insert("takes", take.id, take, stored.createdOrder),
           records.insert("takeByKey", key, take.id),
+          records.copy({ ...stored, collection: byUser(take.userId) }),
+          records.copy({ ...stored, collection: byStatus(take.status) }),
         ]);
         return created ? { take, created: true } : retry;
       });
     },
-    async listTakesByUser(userId) {
-      const all = await values<Take>(records, "takes");
-      return all.filter((t) => t.userId === userId);
-    },
+    listTakesByUser: (userId) => values<Take>(records, byUser(userId)),
     getTake: (id) => value<Take>(records, "takes", id),
-    async listTakes({ status }) {
-      const all = await values<Take>(records, "takes");
-      return all.filter((t) => status === undefined || t.status === status);
-    },
+    listTakes: ({ status }) =>
+      values<Take>(records, status === undefined ? "takes" : byStatus(status)),
     decideTake(id, status, decision) {
-      return records.update("takes", id, (take?: Take) => {
-        if (!take) return { result: "not-found" as const };
-        if (take.status !== "submitted")
-          return { result: "already-decided" as const };
-        return {
-          result: "decided" as const,
-          next: { ...take, status, decision },
-        };
+      return records.attempt<DecideResult>(async () => {
+        const found = await records.read<Take>("takes", id);
+        if (!found) return "not-found";
+        if (found.data.status !== "submitted") return "already-decided";
+        const next = { ...found.data, status, decision };
+        const stored = { ...found, data: next, version: found.version + 1 };
+        const saved = await records.commit([
+          records.replace(found, next),
+          records.copy({ ...stored, collection: byUser(next.userId) }),
+          records.drop(byStatus("submitted"), id),
+          records.copy({ ...stored, collection: byStatus(status) }),
+        ]);
+        return saved ? "decided" : retry;
       });
     },
   };
