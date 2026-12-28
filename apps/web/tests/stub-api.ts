@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { Page, Route } from "@playwright/test";
 
 export interface Captured {
@@ -68,6 +69,14 @@ export async function stubApi(page: Page, options: Options = {}) {
     const request = route.request();
     const { pathname, search } = new URL(request.url());
     const call = `${request.method()} ${pathname}${search}`;
+    // As CloudFront will: refuse a POST or PUT that misstates its body's hash.
+    if (request.method() === "POST" || request.method() === "PUT") {
+      const sent = createHash("sha256")
+        .update(request.postDataBuffer() ?? "")
+        .digest("hex");
+      if (request.headers()["x-amz-content-sha256"] !== sent)
+        return json(route, { error: "body-hash", call }, 403);
+    }
     switch (call) {
       case "GET /api/dev/inbox":
         return json(route, state.emails ?? []);
