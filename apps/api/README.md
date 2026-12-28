@@ -147,7 +147,7 @@ the details, never the internals.
 - **Upload rules.** A take needs an assignment, a claim or the curator role, and
   an accepted current agreement (accepting an older version does not count). Only
   curators may upload a file (`x-take-source: file`); contributors record in the
-  browser. The server checks the type, the WebM magic number, the size (5 MB)
+  browser. The server checks the type, the WebM magic number, the size (4 MB)
   and the reported duration (0.3 to 30 s).
 - **No retries.** The upload is one request. The `Idempotency-Key` header only
   stops a double click from creating two takes (the repeat returns the first
@@ -195,12 +195,38 @@ the details, never the internals.
   the proposal asks for (matching a verified identity to the invitation) and real
   credentials, so it is not wired in.
 
+## Running in Lambda
+
+`src/lambda.ts` is the production entry point; `src/server.ts` is for local
+development only. `src/production.ts` holds what the Lambda function serves:
+sign-in by invitation, with no header auth, open sign-in, dev inbox, sample data
+or draft agreement. It takes the client address from CloudFront's
+`CloudFront-Viewer-Address` header and strips `/api` from paths other than
+`/api/auth/*`. The function must be reachable only through CloudFront, and
+CloudFront must forward that header. An admin publishes the first agreement.
+
+Settings, all environment variables:
+
+- `PUBLIC_ORIGIN`: the web app's `https://` origin, with no path.
+- `APP_TABLE`: DynamoDB table for app data.
+- `AUTH_TABLE`: DynamoDB table for sign-in data, with TTL on `ttl`.
+- `RECORDINGS_BUCKET`: private S3 bucket for recordings.
+- `AUTH_SECRET_PARAMETER`: name of the SSM SecureString holding the secret
+  (32 characters or more).
+- `SES_FROM` and `SES_REPLY_TO`: sender and reply-to addresses.
+- `BOOTSTRAP_ADMIN_EMAIL` (optional): may sign in without an invitation, to be
+  the first admin. An address that already has an account keeps its role.
+
 ## Not done yet
 
-- **Email delivery** of invitations and links (the dev inbox holds them for now).
-- **Running in AWS.** Table and bucket definitions, IAM, the server's real
+- **Recovering the first admin.** If their first sign-in fails after the
+  invitation is used, the deployed service has no way to reopen it.
+- **Invitation email.** Creating an invitation sends nothing: tell the person to
+  ask for a sign-in link.
+- **Running in AWS.** Table and bucket definitions, IAM, bundling, the real
   settings and a check against real AWS come with provisioning, which needs
-  approval.
+  approval. The web app does not yet send the body hash that a function URL
+  behind CloudFront requires.
 - **A list of accounts** for admins. The adapter does not scan, so it will need
   its own index.
 - **Real duration.** The duration is reported by the browser. The processing

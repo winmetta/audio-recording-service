@@ -4,7 +4,8 @@ import { hasRole, type Take, type TakeSource } from "./domain.js";
 import { snapshotOf } from "./consent.js";
 import { type Env } from "./http.js";
 
-export const MAX_TAKE_BYTES = 5 * 1024 * 1024;
+// A Lambda request holds 6 MB, and a binary body arrives base64-encoded.
+export const MAX_TAKE_BYTES = 4 * 1024 * 1024;
 export const MIN_DURATION_MS = 300;
 export const MAX_DURATION_MS = 30_000;
 const WEBM_MAGIC = [0x1a, 0x45, 0xdf, 0xa3];
