@@ -4,9 +4,10 @@ A Win Metta recording web app and shared audio catalog. Its first use is
 collecting spoken Burmese and Pāḷi from invited volunteers; other Win Metta apps
 can later play the published audio.
 
-**Status: proposal stage.** There is no application, no deployed service and no
-cloud resource yet. The [proposal pointer](docs/proposal.md) leads to the private
-plan and internal decisions. The code so far is a local authentication spike in
+**Status: proposal stage.** The app runs only on a developer's machine. There is
+no deployed service and no cloud resource yet. The
+[proposal pointer](docs/proposal.md) leads to the private plan and internal
+decisions. The code so far is a local authentication spike in
 [spikes/auth-eval](spikes/auth-eval/README.md), the browser recorder core in
 [apps/web](apps/web/README.md) and a local API in
 [apps/api](apps/api/README.md).
@@ -30,5 +31,6 @@ just dev-web-stop # stop the web server (or Ctrl-C)
 just dev-api-stop # stop the API (or Ctrl-C)
 just dev-api            # API with real sign-in for the app; email shows at /inbox
 just dev-api-no-auth    # API with header auth only, for curl checks (no sign-in)
-just check      # everything CI runs (needs Docker for the auth spike)
+just test-aws   # API tests on the AWS storage code, local stand-ins (needs Docker)
+just check      # everything CI runs (needs Docker)
 ```

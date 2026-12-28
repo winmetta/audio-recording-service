@@ -129,6 +129,29 @@ test project="":
       *)     echo "Unknown project '{{ project }}': use api, web or spike." >&2; exit 2 ;;
     esac
 
+# Run the API tests on the AWS storage code against DynamoDB Local (port 6026) and S3Mock (port 6027). Needs Docker (Colima); starts both containers and always stops them. No AWS account is used.
+[group('quality')]
+test-aws:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd apps/api
+    # Never take over, then stop, stand-ins that someone else started.
+    for name in ars-api-dynamodb ars-api-s3; do
+      if docker container inspect "$name" >/dev/null 2>&1; then
+        echo "$name already exists: stop it first (npm run standins:stop in apps/api)." >&2
+        exit 1
+      fi
+    done
+    trap 'npm run standins:stop >/dev/null 2>&1 || true' EXIT
+    npm run standins:start
+    for port in 6026 6027; do
+      for _ in $(seq 1 60); do
+        curl -s -o /dev/null "http://127.0.0.1:$port" && break
+        sleep 1
+      done
+    done
+    npm run test:aws
+
 # Run the browser tests in real Chromium with a synthetic microphone (builds the app first).
 [group('quality')]
 test-browser:
@@ -160,9 +183,9 @@ lint:
 secrets:
     gitleaks dir . --redact --no-banner
 
-# Everything CI runs, in order: lint, type-check, unit tests, spike tests, browser tests, secret scan. Needs Docker for the spike.
+# Everything CI runs, in order: lint, type-check, unit tests, spike tests, browser tests, secret scan. Needs Docker for the AWS stand-ins and the spike.
 [group('quality')]
-check: lint typecheck (test "api") (test "web") spike-test test-browser secrets
+check: lint typecheck (test "api") (test "web") test-aws spike-test test-browser secrets
 
 # ---------------------------------------------------------------- Auth spike database
 

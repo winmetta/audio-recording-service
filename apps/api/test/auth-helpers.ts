@@ -4,7 +4,7 @@ import { betterAuthPort, createAuth, memoryAuthDatabase } from "../src/auth.js";
 import { createApp } from "../src/app.js";
 import { createDevInbox } from "../src/mailer.js";
 import { createMemoryBlobStore } from "../src/fs-blob-store.js";
-import { createMemoryStore } from "../src/memory-store.js";
+import { createTestStore } from "./stores.js";
 import type { Invitation, Role } from "../src/domain.js";
 
 // Better Auth keeps its rate-limit counters in module memory shared by every
@@ -27,7 +27,7 @@ export async function setupAuth(
 ) {
   const store = options.database
     ? createSqliteStore(options.database)
-    : createMemoryStore();
+    : await createTestStore();
   let clock = NOW;
   const inbox = createDevInbox(() => clock);
   // Each email sent, with the sign-in link taken from its text.

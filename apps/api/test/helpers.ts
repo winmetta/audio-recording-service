@@ -1,7 +1,7 @@
 import { createApp } from "../src/app.js";
 import { roles, type Principal, type Role } from "../src/domain.js";
 import { createMemoryBlobStore } from "../src/fs-blob-store.js";
-import { createMemoryStore } from "../src/memory-store.js";
+import { createTestStore } from "./stores.js";
 import type { AuthPort } from "../src/ports.js";
 
 /** Test auth: `x-user` and `x-roles` headers stand in for a signed-in session. */
@@ -22,7 +22,7 @@ export const WEBM = new Uint8Array([
 ]);
 
 export async function setup() {
-  const store = createMemoryStore();
+  const store = await createTestStore();
   const blobs = createMemoryBlobStore();
   let n = 0;
   const app = createApp({
