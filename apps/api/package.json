@@ -11,7 +11,8 @@
     "standins:start": "docker run -d --rm --name ars-api-dynamodb -p 127.0.0.1:${DYNAMODB_PORT:-6026}:8000 amazon/dynamodb-local:3.3.2 -jar DynamoDBLocal.jar -inMemory && docker run -d --rm --name ars-api-s3 -p 127.0.0.1:${S3_PORT:-6027}:9090 adobe/s3mock:5.2.3",
     "standins:stop": "docker stop ars-api-dynamodb ars-api-s3",
     "dev-standins:start": "docker run -d --rm --name ars-api-dev-dynamodb -p 127.0.0.1:${DYNAMODB_PORT:-6025}:8000 amazon/dynamodb-local:3.3.2 -jar DynamoDBLocal.jar -inMemory && docker run -d --rm --name ars-api-dev-s3 -p 127.0.0.1:${S3_PORT:-6028}:9090 adobe/s3mock:5.2.3",
-    "dev-standins:stop": "docker stop ars-api-dev-dynamodb ars-api-dev-s3"
+    "dev-standins:stop": "docker stop ars-api-dev-dynamodb ars-api-dev-s3",
+    "build": "esbuild src/lambda.ts --bundle --platform=node --format=esm --target=node26 --outfile=dist/index.mjs --banner:js=\"import{createRequire}from'node:module';const require=createRequire(import.meta.url);\""
   },
   "dependencies": {
     "@aws-sdk/client-dynamodb": "3.1197.0",
@@ -27,6 +28,7 @@
   },
   "devDependencies": {
     "@types/node": "26.6.11",
+    "esbuild": "0.28.2",
     "tsx": "4.23.15",
     "typescript": "7.0.2",
     "vitest": "5.1.2"

@@ -20,11 +20,12 @@ default:
 
 # ---------------------------------------------------------------- Setup
 
-# Install locked dependencies for the API, the web app and the auth spike (npm ci). Safe to re-run.
+# Install locked dependencies for the API, the web app, the infrastructure code and the auth spike (npm ci). Safe to re-run.
 [group('setup')]
 install:
     cd apps/api && npm ci
     cd apps/web && npm ci
+    cd infra && npm ci
     cd spikes/auth-eval && npm ci
 
 # ---------------------------------------------------------------- Develop
@@ -117,6 +118,11 @@ dev-api-stop api_port="6021":
 dev-api-no-auth-stop api_port="6021":
     just stop {{ api_port }}
 
+# Bundle the API for Lambda into apps/api/dist.
+[group('develop')]
+build-api:
+    cd apps/api && npm run build
+
 # Build the web app for production into apps/web/dist.
 [group('develop')]
 build:
@@ -124,14 +130,15 @@ build:
 
 # ---------------------------------------------------------------- Quality
 
-# Type-check the API, the web app and the auth spike.
+# Type-check the API, the web app, the infrastructure code and the auth spike.
 [group('quality')]
 typecheck:
     cd apps/api && npm run typecheck
     cd apps/web && npm run typecheck
+    cd infra && npm run typecheck
     cd spikes/auth-eval && npm run typecheck
 
-# Run unit tests. Pass api, web or spike to run one project; with no argument runs api and web (the spike needs Docker: see `just spike-test`).
+# Run unit tests. Pass api, web, infra or spike to run one project; with no argument runs api and web (infra needs no AWS; the spike needs Docker: see `just spike-test`).
 [group('quality')]
 test project="":
     #!/usr/bin/env bash
@@ -140,8 +147,9 @@ test project="":
       "")    (cd apps/api && npm test); (cd apps/web && npm test) ;;
       api)   cd apps/api && npm test ;;
       web)   cd apps/web && npm test ;;
+      infra) just build-api && cd infra && npm test ;;
       spike) just spike-test ;;
-      *)     echo "Unknown project '{{ project }}': use api, web or spike." >&2; exit 2 ;;
+      *)     echo "Unknown project '{{ project }}': use api, web, infra or spike." >&2; exit 2 ;;
     esac
 
 # Run the API tests on the AWS storage code against DynamoDB Local (port 6026) and S3Mock (port 6027). Needs Docker (Colima); starts both containers and always stops them. No AWS account is used.
@@ -200,7 +208,7 @@ secrets:
 
 # Everything CI runs, in order: lint, type-check, unit tests, spike tests, browser tests, secret scan. Needs Docker for the AWS stand-ins and the spike.
 [group('quality')]
-check: lint typecheck (test "api") (test "web") test-aws spike-test test-browser secrets
+check: lint typecheck (test "api") (test "web") (test "infra") test-aws spike-test test-browser secrets
 
 # ---------------------------------------------------------------- Auth spike database
 

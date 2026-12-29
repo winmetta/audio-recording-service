@@ -1,0 +1,6 @@
+name: audio-recording-service
+description: The Win Metta recording service (CloudFront, Lambda, DynamoDB, S3, SES)
+runtime:
+  name: nodejs
+  options:
+    packagemanager: npm
