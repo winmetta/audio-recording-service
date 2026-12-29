@@ -197,13 +197,15 @@ the details, never the internals.
 
 ## Running in Lambda
 
-`src/lambda.ts` is the production entry point; `src/server.ts` is for local
-development only. `src/production.ts` holds what the Lambda function serves:
-sign-in by invitation, with no header auth, open sign-in, dev inbox, sample data
-or draft agreement. It takes the client address from CloudFront's
-`CloudFront-Viewer-Address` header and strips `/api` from paths other than
-`/api/auth/*`. The function must be reachable only through CloudFront, and
-CloudFront must forward that header. An admin publishes the first agreement.
+`npm run build` bundles `src/lambda.ts` for the stack in
+[`infra/`](../../infra/README.md). `src/lambda.ts` is the production entry
+point; `src/server.ts` is for local development only. `src/production.ts` holds
+what the Lambda function serves: sign-in by invitation, with no header auth,
+open sign-in, dev inbox, sample data or draft agreement. It takes the client
+address from CloudFront's `CloudFront-Viewer-Address` header and strips `/api`
+from paths other than `/api/auth/*`. The function must be reachable only through
+CloudFront, and CloudFront must forward that header. An admin publishes the
+first agreement.
 
 Settings, all environment variables:
 
@@ -227,10 +229,9 @@ removed through it.
 
 - **Invitation email.** Creating an invitation sends nothing: tell the person to
   ask for a sign-in link.
-- **Running in AWS.** Table and bucket definitions, IAM, bundling, the real
-  settings and a check against real AWS come with provisioning, which needs
-  approval. The web app does not yet send the body hash that a function URL
-  behind CloudFront requires.
+- **Running in AWS.** The stack is written but not applied, so nothing has been
+  checked against real AWS. Applying it needs approval. There is no deploy
+  workflow yet.
 - **A list of accounts** for admins. The adapter does not scan, so it will need
   its own index.
 - **Real duration.** The duration is reported by the browser. The processing

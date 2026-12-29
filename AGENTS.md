@@ -10,10 +10,10 @@ The proposed Win Metta audio recording service: invited volunteers record spoken
 Burmese and Pāḷi in a Chromium-browser web app, curators review the audio, and
 published recordings go into a shared catalog. The private operations repo
 maintains the plan and internal decisions (see the [proposal pointer](docs/proposal.md)).
-The code so far is the local authentication spike in `spikes/auth-eval`, the browser
-recorder core in `apps/web` and a local API in `apps/api` (synthetic data,
-SQLite, private local recordings and
-Better Auth sign-in).
+The code so far is the AWS stack in `infra` (not applied), the local
+authentication spike in `spikes/auth-eval`, the browser recorder core in
+`apps/web` and a local API in `apps/api` (synthetic data, SQLite, private local
+recordings and Better Auth sign-in).
 
 ## Rules
 
