@@ -1,0 +1,95 @@
+name: Pulumi preview
+
+# Shows what `pulumi up` would change in the production stack when a pull request
+# touches the infrastructure code or the API bundled into it. Its role only reads
+# the state and decrypts the stack key; applying stays a manual, approved step.
+# It has no BOOTSTRAP_ADMIN_EMAIL, so while the first admin is set the preview
+# shows that variable being removed.
+#
+# It does nothing until the repository variable RECORDING_PREVIEW is `true`
+# (infra/README.md lists the setup). It is skipped for forks, which get no OIDC
+# token, and for Dependabot, which gets no secrets. It uses `pull_request`,
+# never `pull_request_target`.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pulumi-preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    if: >-
+      vars.RECORDING_PREVIEW == 'true' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: read
+    env:
+      AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
+    steps:
+      # Decided here, not with a path filter, so the job can never be left
+      # pending if it becomes a required check.
+      - name: Look for infrastructure changes
+        id: changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          files="$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/files" --jq '.[] | .filename, (.previous_filename // empty)')"
+          if grep -qE '^(infra/|apps/api/src/|apps/api/package(-lock)?\.json$|\.github/workflows/pulumi-preview\.yml$)' <<<"$files"; then
+            echo "infra=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No infrastructure changes: nothing to preview." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Check the repository secret
+        if: steps.changes.outputs.infra == 'true'
+        run: |
+          if [ -z "$AWS_ACCOUNT_ID" ]; then
+            echo "::error::The repository secret AWS_ACCOUNT_ID is not set (infra/README.md)"
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+        if: steps.changes.outputs.infra == 'true'
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+        if: steps.changes.outputs.infra == 'true'
+        with:
+          mise_toml: |
+            [tools]
+            node = "26"
+      - name: Bundle the API and install the Pulumi program
+        if: steps.changes.outputs.infra == 'true'
+        run: |
+          npm ci --prefix apps/api
+          npm run build --prefix apps/api
+          cd infra && npm ci
+      - name: Sign in to AWS with the preview role
+        if: steps.changes.outputs.infra == 'true'
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/winmetta-recording-pulumi-preview
+          aws-region: us-east-1
+      - name: Pulumi preview
+        if: steps.changes.outputs.infra == 'true'
+        uses: pulumi/actions@0ce33695f880624d4f27bd6db25e680c7df4d551 # v7.2.0
+        with:
+          command: preview
+          stack-name: production
+          work-dir: infra
+          cloud-url: s3://winmetta-pulumi-state
+          pulumi-version: 3.283.0
+          diff: true
+          # GitHub masks secrets in logs but not in run summaries, and a diff
+          # can show ARNs with the account ID. Read the diff in this step's log.
+          comment-on-summary: false
+          suppress-progress: true

@@ -61,6 +61,33 @@ preview does not print it. Running again without it removes it.
 - Alert subscriptions: added by hand to the alert topic.
 - SES production access: requested from AWS. Until then, mail reaches verified
   addresses only.
-- Publishing the web app, and a workflow that deploys on merge. `pulumi up`
-  uploads the API bundle built in that checkout, so run it from an up-to-date
-  `main`.
+- Publishing the web app, which the deploy workflow does.
+
+## GitHub workflows
+
+| Workflow             | Runs                                             | On when                       |
+| -------------------- | ------------------------------------------------ | ----------------------------- |
+| `deploy.yml`         | After CI passes on `main`, or by hand with a ref | `RECORDING_DEPLOY` is `true`  |
+| `pulumi-preview.yml` | On pull requests that change `infra/` or the API | `RECORDING_PREVIEW` is `true` |
+
+The deploy workflow updates the API code and the web app of the `production`
+stack only. It never runs `pulumi up`, so merge and apply a change to the
+infrastructure before merging code that needs it. `pulumi up` also uploads the
+API bundle built in its checkout, so run it from an up-to-date `main`.
+
+### One-time setup
+
+Each step changes repository settings or AWS, so get approval first. The order
+matters.
+
+1. Create the GitHub environment `production` and limit its deployment branches
+   to `main`. Do this **before applying the stack**: the deploy role trusts that
+   environment, and without the limit any branch could use it.
+2. Apply the `production` stack and commit the `Pulumi.production.yaml` that
+   creating it writes, which the preview needs.
+3. Set the repository secret `AWS_ACCOUNT_ID`. It is a secret so that GitHub
+   masks it in this public repository's logs.
+4. Set the `production` environment variable `CLOUDFRONT_DISTRIBUTION_ID` to the
+   stack's `distributionId` output.
+5. Set the repository variables `RECORDING_DEPLOY` and `RECORDING_PREVIEW` to
+   `true`, then run the deploy workflow by hand once.
