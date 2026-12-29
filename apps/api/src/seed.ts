@@ -44,14 +44,18 @@ export async function inviteFirst(
   email: string,
   role: Role,
   now: Date,
+  reopenUsedBefore?: Date,
 ): Promise<void> {
   const address = normalizeEmail(email);
-  await store.renewBootstrapInvitation({
-    id: crypto.randomUUID(),
-    email: address,
-    role,
-    createdBy: "bootstrap",
-    createdAt: now.toISOString(),
-    expiresAt: new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString(),
-  });
+  await store.renewBootstrapInvitation(
+    {
+      id: crypto.randomUUID(),
+      email: address,
+      role,
+      createdBy: "bootstrap",
+      createdAt: now.toISOString(),
+      expiresAt: new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString(),
+    },
+    reopenUsedBefore?.toISOString(),
+  );
 }

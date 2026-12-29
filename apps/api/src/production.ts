@@ -26,6 +26,12 @@ export interface ProductionServices {
 }
 
 /**
+ * How long after its invitation is used a first admin with no account may try
+ * again: longer than any request that could still be creating the account.
+ */
+const RETRY_AFTER_MS = 5 * 60 * 1000;
+
+/**
  * The API as real users reach it: sign-in by invitation only. There is no
  * header auth, open sign-in, dev inbox, sample data or draft agreement here.
  */
@@ -51,7 +57,10 @@ export async function createProductionApp(
     async refreshBootstrapInvite(email, now) {
       const role = admins.get(email);
       if (!role) return false;
-      await inviteFirst(store, email, role, now);
+      // Only asked for an address with no account, so an invitation used a
+      // while ago belongs to a sign-in that failed part way.
+      const stale = new Date(now.getTime() - RETRY_AFTER_MS);
+      await inviteFirst(store, email, role, now, stale);
       return true;
     },
   });

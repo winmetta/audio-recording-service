@@ -217,10 +217,14 @@ Settings, all environment variables:
 - `BOOTSTRAP_ADMIN_EMAIL` (optional): may sign in without an invitation, to be
   the first admin. An address that already has an account keeps its role.
 
+The first admin asks for a sign-in link like anyone else. If that sign-in fails
+after the invitation is used and leaves no account, asking again five minutes
+later sends a new link. Once one admin is in, they invite the others. Nothing in
+the service removes or disables an account yet, so the last admin cannot be
+removed through it.
+
 ## Not done yet
 
-- **Recovering the first admin.** If their first sign-in fails after the
-  invitation is used, the deployed service has no way to reopen it.
 - **Invitation email.** Creating an invitation sends nothing: tell the person to
   ask for a sign-in link.
 - **Running in AWS.** Table and bucket definitions, IAM, bundling, the real
