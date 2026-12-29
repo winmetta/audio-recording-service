@@ -15,7 +15,7 @@ export interface ApiResult<T> {
 export interface ApiRequestInit {
   method?: string;
   headers?: Record<string, string>;
-  body?: BodyInit;
+  body?: string | Blob;
 }
 
 /**
@@ -34,12 +34,33 @@ export interface ApiClient {
 /** The browser address of an API route, for an element that loads it itself (an audio player). */
 export const apiUrl = (path: string) => `/api${path}`;
 
+/**
+ * The SHA-256 of a POST or PUT body, empty included. CloudFront signs requests
+ * to the API's function URL and needs the viewer to state the body's hash:
+ * https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-lambda.html
+ */
+async function bodyHash(body: string | Blob = ""): Promise<string> {
+  const bytes =
+    typeof body === "string"
+      ? new TextEncoder().encode(body)
+      : await body.arrayBuffer();
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
+}
+
+async function headersFor({ method, headers, body }: ApiRequestInit) {
+  if (method !== "POST" && method !== "PUT") return headers;
+  return { ...headers, "x-amz-content-sha256": await bodyHash(body) };
+}
+
 export const fetchApi: ApiClient = {
   async request<T>(path: string, init: ApiRequestInit = {}) {
     try {
       const res = await fetch(apiUrl(path), {
         method: init.method ?? "GET",
-        headers: init.headers,
+        headers: await headersFor(init),
         body: init.body,
         credentials: "same-origin",
       });
