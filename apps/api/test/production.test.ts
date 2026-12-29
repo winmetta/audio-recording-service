@@ -17,6 +17,9 @@ const config: ProductionConfig = {
   bootstrapAdminEmail: "First.Admin@example.test",
 };
 
+// Better Auth counts sign-in requests per client address across the process.
+let clients = 0;
+
 async function start(over: Partial<ProductionConfig> = {}) {
   const inbox = createDevInbox();
   const store = await createTestStore();
@@ -31,11 +34,16 @@ async function start(over: Partial<ProductionConfig> = {}) {
   const fetch = await createProductionApp({ ...config, ...over }, services);
   const get = (path: string, headers: Record<string, string> = {}) =>
     fetch(new Request(`https://function.example.test${path}`, { headers }));
+  const address = `198.51.100.${++clients}:5000`;
   const askForLink = (email: string) =>
     fetch(
       new Request("https://function.example.test/api/auth/sign-in/magic-link", {
         method: "POST",
-        headers: { "content-type": "application/json", origin },
+        headers: {
+          "content-type": "application/json",
+          origin,
+          "cloudfront-viewer-address": address,
+        },
         body: JSON.stringify({ email, callbackURL: origin }),
       }),
     );
@@ -65,6 +73,30 @@ describe("the production app", () => {
     expect(await services.store.listTargets()).toEqual([]);
     expect(await services.store.getCurrentAgreement()).toBeNull();
     expect((await get("/api/health")).status).toBe(200);
+  });
+
+  it("lets the first admin try again after a sign-in that failed part way", async () => {
+    const email = "first.admin@example.test";
+    const ago = (minutes: number) =>
+      new Date(Date.now() - minutes * 60_000).toISOString();
+    /** Asks, uses the invitation without making an account, and asks again. */
+    async function failThenAsk(minutesAgo: number) {
+      const app = await start();
+      await app.askForLink(email);
+      await app.services.store.consumeInvitation(email, ago(minutesAgo));
+      await app.askForLink(email);
+      return app;
+    }
+    // Perhaps still being signed in: nothing new is sent.
+    expect((await failThenAsk(1)).inbox.list()).toHaveLength(1);
+
+    const { inbox, services, get } = await failThenAsk(6);
+    expect(inbox.list()).toHaveLength(2);
+    const link = new URL(inbox.list()[0]!.links[0]!);
+    const verified = await get(link.pathname + link.search);
+    const cookie = verified.headers.get("set-cookie")!.split(";")[0]!;
+    expect((await get("/api/invitations", { cookie })).status).toBe(200);
+    expect(await services.store.listInvitations()).toHaveLength(1);
   });
 
   it("withdraws the invitation of an admin no longer configured", async () => {

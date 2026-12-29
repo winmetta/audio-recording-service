@@ -20,6 +20,7 @@ import {
   preferredInvitation,
   reconciledInvitation,
   renewedBootstrapInvitation,
+  usedBefore,
 } from "./invitation-rules.js";
 import type { DecideResult, Store } from "./ports.js";
 import { neutralUserName, userNameKey } from "./user-names.js";
@@ -370,18 +371,20 @@ function bootstrapInvitationOperations(
             (invite && reconciledInvitation(invite, roles, at)) ?? undefined,
         }));
     },
-    renewBootstrapInvitation(invitation) {
+    renewBootstrapInvitation(invitation, reopenUsedBefore) {
       return records.attempt<void>(async () => {
         const existing = (await records.list<Invitation>("invitations")).find(
           (r) =>
             r.data.email === invitation.email &&
             r.data.createdBy === "bootstrap",
         );
+        const usedAt = existing?.data.usedAt;
         const next = renewedBootstrapInvitation(
           existing?.data,
           invitation,
-          !!existing?.data.usedAt &&
-            !!(await canRecoverBootstrap?.(existing.data.email)),
+          !!usedAt &&
+            (usedBefore(usedAt, reopenUsedBefore) ||
+              !!(await canRecoverBootstrap?.(invitation.email))),
         );
         if (!next) return;
         // The guard record stops two first-time renewals making two invites.

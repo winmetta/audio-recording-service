@@ -42,6 +42,9 @@ export function reconciledInvitation(
   return null;
 }
 
+export const usedBefore = (usedAt: string, limit: string | undefined) =>
+  limit !== undefined && usedAt < limit;
+
 /**
  * The record to save when renewing a bootstrap invite, or null to leave the
  * existing one alone. `recoverUsed` reopens one whose sign-in was interrupted.

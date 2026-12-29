@@ -21,6 +21,7 @@ import {
   preferredInvitation,
   reconciledInvitation,
   renewedBootstrapInvitation,
+  usedBefore,
 } from "./invitation-rules.js";
 import { neutralUserName, userNameKey } from "./user-names.js";
 
@@ -403,8 +404,16 @@ function bootstrapInvitationOperations(
     async reconcileBootstrapInvitations(roles, at) {
       write(() => reconcileBootstrap(invitations, roles, at));
     },
-    async renewBootstrapInvitation(invitation) {
-      write(() => renewBootstrap(invitations, invitation, canRecoverBootstrap));
+    async renewBootstrapInvitation(invitation, reopenUsedBefore) {
+      write(() =>
+        renewBootstrap(
+          invitations,
+          invitation,
+          (usedAt) =>
+            usedBefore(usedAt, reopenUsedBefore) ||
+            !!canRecoverBootstrap?.(invitation.email),
+        ),
+      );
     },
   };
 }
@@ -423,7 +432,7 @@ function reconcileBootstrap(
 function renewBootstrap(
   invitations: Records<Invitation>,
   invitation: Invitation,
-  canRecoverBootstrap?: (email: string) => boolean,
+  recovers: (usedAt: string) => boolean,
 ) {
   const existing = invitations
     .values()
@@ -434,7 +443,7 @@ function renewBootstrap(
   const next = renewedBootstrapInvitation(
     existing,
     invitation,
-    !!existing?.usedAt && !!canRecoverBootstrap?.(existing.email),
+    !!existing?.usedAt && recovers(existing.usedAt),
   );
   if (next) invitations.set(next.id, next);
 }
