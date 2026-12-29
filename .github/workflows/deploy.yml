@@ -1,0 +1,146 @@
+name: Deploy
+
+# Publishes the API code and the web app to record.app.winmetta.org, which
+# infra/ defines. It runs after CI succeeds on a push to main, and by hand (Run
+# workflow) with any ref, which is how you roll back. It does not run `pulumi up`:
+# a change to the infrastructure stays a manual, approved step.
+#
+# It does nothing until the repository variable RECORDING_DEPLOY is `true`.
+# infra/README.md lists the one-time setup to do first.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or full commit SHA to deploy
+        required: true
+        default: main
+
+permissions:
+  contents: read
+
+# Deploys run one at a time and are never cancelled half way.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  # Runs the repository's and its dependencies' code, so it has no AWS access.
+  build:
+    # workflow_run also fires for pull requests (a fork's branch can be called
+    # main), so require a successful run for a push to this repository's main.
+    if: >-
+      vars.RECORDING_DEPLOY == 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
+    steps:
+      # checkout treats only a full SHA as a commit, so say so early.
+      - name: Check the ref
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          REF: ${{ inputs.ref }}
+        run: |
+          if grep -qE '^[0-9a-fA-F]{7,39}$' <<<"$REF"; then
+            echo "::error::Use the full 40-character commit SHA, a branch or a tag."
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || inputs.ref }}
+          persist-credentials: false
+      - id: commit
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+        with:
+          mise_toml: |
+            [tools]
+            node = "26"
+      - name: Bundle the API
+        working-directory: apps/api
+        run: |
+          npm ci
+          npm run build
+      - name: Build the web app
+        working-directory: apps/web
+        run: |
+          npm ci
+          npm run build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: |
+            apps/api/dist/index.mjs
+            apps/web/dist
+          if-no-files-found: error
+          retention-days: 7
+
+  # Holds the AWS role and runs none of the repository's code.
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      SITE_URL: https://record.app.winmetta.org
+      FUNCTION_NAME: winmetta-recording-production-api
+      WEB_BUCKET: winmetta-recording-production-web
+      DISTRIBUTION_ID: ${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}
+      AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
+    steps:
+      - name: Check the settings
+        run: |
+          for name in DISTRIBUTION_ID AWS_ACCOUNT_ID; do
+            if [ -z "${!name}" ]; then
+              echo "::error::The setting for $name is missing (infra/README.md)"
+              exit 1
+            fi
+          done
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: release
+      - name: Sign in to AWS with the deploy role
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/winmetta-recording-deploy
+          aws-region: us-east-1
+      # The API first, so a new page never calls a route that is not there yet.
+      # The reply holds the function's environment variables: never print it.
+      - name: Update the API code
+        working-directory: release/api/dist
+        run: |
+          zip -q api.zip index.mjs
+          aws lambda update-function-code --function-name "$FUNCTION_NAME" --zip-file fileb://api.zip >/dev/null
+          aws lambda wait function-updated-v2 --function-name "$FUNCTION_NAME"
+      # `aws s3 sync` sets no Cache-Control, so upload in passes. Hashed files are
+      # never deleted: a tab opened before a deploy would lose its scripts.
+      - name: Upload hashed files (immutable for a year)
+        run: aws s3 sync release/web/dist/assets "s3://$WEB_BUCKET/assets" --cache-control "public, max-age=31536000, immutable" --size-only --only-show-errors
+      - name: Upload other files (one hour)
+        run: aws s3 sync release/web/dist "s3://$WEB_BUCKET" --exclude "assets/*" --exclude "*.html" --delete --cache-control "public, max-age=3600" --only-show-errors
+      # HTML last, so a page never points at a file that is not there yet.
+      - name: Upload HTML (always revalidate)
+        run: aws s3 sync release/web/dist "s3://$WEB_BUCKET" --exclude "*" --include "*.html" --delete --cache-control "public, max-age=0, must-revalidate" --only-show-errors
+      - name: Invalidate the CloudFront cache
+        run: |
+          id="$(aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" --paths "/*" --query Invalidation.Id --output text)"
+          aws cloudfront wait invalidation-completed --distribution-id "$DISTRIBUTION_ID" --id "$id"
+      - name: Check the live site
+        run: |
+          curl --fail --silent --show-error --retry 5 --retry-all-errors "$SITE_URL/api/health"
+          curl --fail --silent --show-error --retry 5 --retry-all-errors --output /dev/null "$SITE_URL/"
+      - name: Summary
+        env:
+          SHA: ${{ needs.build.outputs.sha }}
+        run: echo "Deployed $SHA to $SITE_URL" >> "$GITHUB_STEP_SUMMARY"
