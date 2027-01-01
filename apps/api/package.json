@@ -23,7 +23,7 @@
     "@bjorntech/betterauth-dynamodb": "1.3.0",
     "@hono/node-server": "2.1.11",
     "better-auth": "1.7.29",
-    "hono": "4.13.23",
+    "hono": "5.0.6",
     "zod": "4.6.7"
   },
   "devDependencies": {
